@@ -52,13 +52,17 @@ datafusion@55.0.0` above (arrow 59) is right for a project with no other
 arrow-based crates. A project using the [vortex](vortex.md) and/or
 [tpch](tpch.md) recipes (both arrow 57) should use
 `cargo add datafusion@51.0.0` instead — or skip DataFusion entirely if
-nothing is queried (e.g. a pure data generator).
+nothing is queried (e.g. a pure data generator). A project using the
+[variant](variant.md) recipe (arrow 60) should use
+`cargo add datafusion@56.0.0`.
 
-Known-good versions per arrow major (verified against crates.io 2026-08-31;
-re-check before using new versions of DataFusion):
+Known-good versions per arrow major (verified against crates.io 2026-08-31,
+arrow 60 row added 2026-11-28; re-check before using new versions of
+DataFusion):
 
 | arrow major |      datafusion |          vortex | tpchgen / tpchgen-arrow |
 |------------:|----------------:|----------------:|------------------------:|
+|          60 |        56.0.0   |     not checked |             not checked |
 |          59 |        55.0.0   |           none  |                  3.0.0  |
 |          58 | 53.0.0 – 54.0.0 | 0.67.0 – 0.85.0 |                    none |
 |          57 | 51.0.0 – 52.0.0 | 0.65.0 – 0.66.0 |                   2.0.2 |

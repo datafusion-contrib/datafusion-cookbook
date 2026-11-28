@@ -1,0 +1,4 @@
+{"service":"api","status":200,"latency_ms":12,"tags":["cached"]}
+{"service":"api","status":500,"latency_ms":85,"error":null}
+{"service":"web","status":504,"error":"timeout, \"quoted\"\tand tabbed"}
+{"service":"web","status":200,"latency_ms":7,"tags":["cached","edge"]}

@@ -18,3 +18,15 @@ Regenerate with [datafusion-cli](https://datafusion.apache.org/user-guide/cli/):
 ```shell
 datafusion-cli -c "COPY (SELECT CAST(column1 AS INT) AS passenger_count FROM (VALUES (0),(1),(1),(2),(2),(2))) TO 'testing/data/trips.parquet' STORED AS PARQUET;"
 ```
+
+## events.ndjson
+
+Four newline-delimited JSON documents with differing fields, used by the
+[variant](../../recipes/variant.md) recipe. The third row's `error` string
+contains a comma, escaped quotes and an escaped tab, to check that lines
+are loaded whole.
+
+| query (after loading each line as a Variant column `event`) | result |
+|-------|--------|
+| `select count(*) from events` | `4` |
+| `select event:service::VARCHAR, count(*) from events where event:status::BIGINT >= 400 group by 1 order by 1` | `(api, 1)`, `(web, 1)` |
