@@ -146,6 +146,180 @@ Expected output, exactly:
 +-------------------------------------------------------------------------------------------------+
 ```
 
+### Larger test: Bluesky events (JSONBench)
+
+To test with real data, use the Bluesky event files from
+[JSONBench](https://github.com/ClickHouse/JSONBench) (Apache-2.0): 100
+gzipped NDJSON files, `file_0001.json.gz` to `file_0100.json.gz`, of
+1,000,000 events (about 135 MB) each. Download the first into the project
+(`data/` is not checked in):
+
+```shell
+mkdir -p data
+curl -o data/file_0001.json.gz \
+  https://clickhouse-public-datasets.s3.amazonaws.com/bluesky/file_0001.json.gz
+```
+
+Replace `src/main.rs` with the program below. It loads the file into a
+Variant column named `data`, shredding the five fields the queries filter
+and group on, then runs the five JSONBench queries (Q1 and Q2 limited to
+five rows) as adapted for Variant by
+[datafusion-variant](https://github.com/datafusion-contrib/datafusion-variant/tree/main/benchmarks/jsonbench):
+
+```rust
+use datafusion::prelude::*;
+use datafusion_variant::register_all;
+
+#[tokio::main]
+async fn main() -> datafusion::error::Result<()> {
+    let path = std::env::args().nth(1).expect("usage: <file.json.gz>");
+
+    let mut ctx = SessionContext::new();
+    register_all(&mut ctx)?;
+
+    // One string per line, as in the main example, plus gzip decompression.
+    ctx.sql(&format!(
+        r#"CREATE EXTERNAL TABLE raw (json_data VARCHAR)
+           STORED AS CSV LOCATION '{path}'
+           OPTIONS ('format.has_header' 'false',
+                    'format.delimiter' E'\t',
+                    'format.quote' E'\u0001',
+                    'format.compression' 'gzip')"#
+    ))
+    .await?;
+
+    // Shred the fields the queries filter and group on, including two
+    // nested under `commit`.
+    ctx.sql(
+        r#"COPY (SELECT try_parse_json(json_data) AS data FROM raw)
+           TO 'bluesky.parquet' STORED AS PARQUET
+           OPTIONS ('variant.shredding' '{"data": "STRUCT<kind VARCHAR, did VARCHAR, time_us BIGINT, commit STRUCT<collection VARCHAR, operation VARCHAR>>"}')"#,
+    )
+    .await?
+    .collect()
+    .await?;
+
+    ctx.sql("CREATE EXTERNAL TABLE bluesky STORED AS PARQUET LOCATION 'bluesky.parquet'")
+        .await?;
+
+    let queries = [
+        // Rows loaded, and rows that were not valid JSON
+        "SELECT count(*) AS rows, count(*) - count(data) AS malformed FROM bluesky",
+        // JSONBench Q1: events by collection
+        r#"SELECT data:commit.collection::VARCHAR AS event,
+                  COUNT(*) AS count
+           FROM bluesky
+           GROUP BY event
+           ORDER BY count DESC, event ASC NULLS FIRST
+           LIMIT 5"#,
+        // JSONBench Q2: created events and distinct users by collection
+        r#"SELECT data:commit.collection::VARCHAR AS event,
+                  COUNT(*) AS count,
+                  COUNT(DISTINCT data:did::VARCHAR) AS users
+           FROM bluesky
+           WHERE data:kind::VARCHAR = 'commit'
+             AND data:commit.operation::VARCHAR = 'create'
+           GROUP BY event
+           ORDER BY count DESC, event ASC NULLS FIRST
+           LIMIT 5"#,
+        // JSONBench Q3: posts, reposts and likes by hour of day
+        r#"SELECT data:commit.collection::VARCHAR AS event,
+                  EXTRACT(HOUR FROM to_timestamp_micros(data:time_us::BIGINT)) AS hour_of_day,
+                  COUNT(*) AS count
+           FROM bluesky
+           WHERE data:kind::VARCHAR = 'commit'
+             AND data:commit.operation::VARCHAR = 'create'
+             AND data:commit.collection::VARCHAR IN (
+                 'app.bsky.feed.post', 'app.bsky.feed.repost', 'app.bsky.feed.like')
+           GROUP BY event, hour_of_day
+           ORDER BY hour_of_day ASC NULLS FIRST, event"#,
+        // JSONBench Q4: the three users with the earliest posts
+        r#"SELECT data:did::VARCHAR AS user_id,
+                  MIN(to_timestamp_micros(data:time_us::BIGINT)) AS first_post_ts
+           FROM bluesky
+           WHERE data:kind::VARCHAR = 'commit'
+             AND data:commit.operation::VARCHAR = 'create'
+             AND data:commit.collection::VARCHAR = 'app.bsky.feed.post'
+           GROUP BY user_id
+           ORDER BY first_post_ts ASC NULLS LAST, user_id ASC NULLS FIRST
+           LIMIT 3"#,
+        // JSONBench Q5: the three users with the longest span between posts (ms)
+        r#"SELECT data:did::VARCHAR AS user_id,
+                  MAX(data:time_us::BIGINT) / 1000
+                    - MIN(data:time_us::BIGINT) / 1000 AS activity_span
+           FROM bluesky
+           WHERE data:kind::VARCHAR = 'commit'
+             AND data:commit.operation::VARCHAR = 'create'
+             AND data:commit.collection::VARCHAR = 'app.bsky.feed.post'
+           GROUP BY user_id
+           ORDER BY activity_span DESC NULLS LAST, user_id ASC NULLS FIRST
+           LIMIT 3"#,
+    ];
+    for query in queries {
+        ctx.sql(query).await?.show().await?;
+    }
+    Ok(())
+}
+```
+
+```shell
+cargo run --release -- data/file_0001.json.gz
+```
+
+Expected output, exactly (about 3 seconds after the build; it also writes
+a 118 MB `bluesky.parquet`):
+
+```text
++---------+-----------+
+| rows    | malformed |
++---------+-----------+
+| 1000000 | 0         |
++---------+-----------+
++-----------------------+--------+
+| event                 | count  |
++-----------------------+--------+
+| app.bsky.feed.like    | 448944 |
+| app.bsky.graph.follow | 360374 |
+| app.bsky.feed.post    | 90816  |
+| app.bsky.feed.repost  | 58540  |
+| app.bsky.graph.block  | 14040  |
++-----------------------+--------+
++-----------------------+--------+--------+
+| event                 | count  | users  |
++-----------------------+--------+--------+
+| app.bsky.feed.like    | 444523 | 117617 |
+| app.bsky.graph.follow | 337978 | 63957  |
+| app.bsky.feed.post    | 86812  | 50464  |
+| app.bsky.feed.repost  | 56993  | 26581  |
+| app.bsky.graph.block  | 13838  | 5785   |
++-----------------------+--------+--------+
++----------------------+-------------+--------+
+| event                | hour_of_day | count  |
++----------------------+-------------+--------+
+| app.bsky.feed.like   | 16          | 444523 |
+| app.bsky.feed.post   | 16          | 86812  |
+| app.bsky.feed.repost | 16          | 56993  |
++----------------------+-------------+--------+
++----------------------------------+----------------------------+
+| user_id                          | first_post_ts              |
++----------------------------------+----------------------------+
+| did:plc:yj3sjq3blzpynh27cumnp5ks | 2024-11-21T16:25:49.000167 |
+| did:plc:l5o3qjrmfztir54cpwlv2eme | 2024-11-21T16:25:49.001905 |
+| did:plc:s4bwqchfzm6gjqfeb6mexgbu | 2024-11-21T16:25:49.003907 |
++----------------------------------+----------------------------+
++----------------------------------+---------------+
+| user_id                          | activity_span |
++----------------------------------+---------------+
+| did:plc:tsyymlun4eqjuw7hqrhmwagd | 813007        |
+| did:plc:3ug235sfy2pz7cawmpsftb65 | 811602        |
+| did:plc:doxhhgtxqiv47tmcovpbcqai | 811404        |
++----------------------------------+---------------+
+```
+
+To load more files, download them into `data/` and use `LOCATION 'data/'`
+for the `raw` table: every file adds 1,000,000 rows. Some documents in
+the full dataset are truncated, so expect `malformed` to become non-zero.
+
 ## Notes
 
 - **Cast before comparing, grouping or joining.** `WHERE event:status >= 400`

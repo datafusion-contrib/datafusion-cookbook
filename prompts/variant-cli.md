@@ -32,6 +32,25 @@ variant-cli query events.parquet \
 variant-cli schema events.parquet
 ```
 
+To try it on real data, use the Bluesky events from
+[JSONBench](https://github.com/ClickHouse/JSONBench): 1,000,000 JSON
+documents per gzipped file.
+
+```shell
+curl -O https://clickhouse-public-datasets.s3.amazonaws.com/bluesky/file_0001.json.gz
+
+variant-cli load file_0001.json.gz --output bluesky.parquet \
+    --shred 'STRUCT<kind VARCHAR, did VARCHAR, time_us BIGINT, commit STRUCT<collection VARCHAR, operation VARCHAR>>'
+
+variant-cli query bluesky.parquet \
+    "SELECT data:commit.collection::VARCHAR AS event,
+            COUNT(*) AS count,
+            COUNT(DISTINCT data:did::VARCHAR) AS users
+     FROM t
+     WHERE data:kind::VARCHAR = 'commit' AND data:commit.operation::VARCHAR = 'create'
+     GROUP BY event ORDER BY count DESC LIMIT 5"
+```
+
 ## Example output
 
 ```
@@ -51,17 +70,35 @@ Wrote events.parquet (4 rows, 0 malformed lines skipped) in 0.02s
 OBJECT<error: STRING, latency_ms: BIGINT, service: STRING, status: BIGINT, tags: ARRAY<STRING>>
 ```
 
+For the Bluesky file:
+
+```
+Wrote bluesky.parquet (1000000 rows, 0 malformed lines skipped) in 2.61s
+```
+
+```
++-----------------------+--------+--------+
+| event                 | count  | users  |
++-----------------------+--------+--------+
+| app.bsky.feed.like    | 444523 | 117617 |
+| app.bsky.graph.follow | 337978 | 63957  |
+| app.bsky.feed.post    | 86812  | 50464  |
+| app.bsky.feed.repost  | 56993  | 26581  |
+| app.bsky.graph.block  | 13838  | 5785   |
++-----------------------+--------+--------+
+```
+
 ## Features
 
 1. `load`: convert an NDJSON file to a Parquet file with one Variant column
 2. `load --shred`: optionally shred the given fields into typed Parquet columns
 3. Malformed lines do not fail the load; report how many were skipped
-4. `query`: run a SQL query over a Parquet file written by `load`
-5. `schema`: print the merged schema of the documents in a Parquet file
-6. The Parquet files are readable as Variant by other engines
+4. Gzip-compressed input (`.gz`) is read directly
+5. `query`: run a SQL query over a Parquet file written by `load`
+6. `schema`: print the merged schema of the documents in a Parquet file
+7. The Parquet files are readable as Variant by other engines
 
 ## Additional potential options
 
-1. Read gzip-compressed input (`.ndjson.gz`)
-2. Load a directory of NDJSON files into a directory of Parquet files in parallel
-3. An interactive SQL prompt when `query` is given no SQL
+1. Load a directory of NDJSON files into a directory of Parquet files in parallel
+2. An interactive SQL prompt when `query` is given no SQL
