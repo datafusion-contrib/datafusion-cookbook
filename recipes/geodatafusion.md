@@ -62,25 +62,6 @@ Geometries are GeoArrow arrays, not strings: parse text columns with
 `ST_GeomFromText(wkt)` (or `ST_GeomFromWKB(bytes)`) before passing them to any
 other function, and wrap geometry results in `ST_AsText(...)` to print them.
 
-### Functions registered by 0.6.0
-
-This list was read back from the `SessionContext` after `register`. It is
-shorter than the list in the upstream README on `main`, which documents
-unreleased functions (for example `ST_MakeEnvelope`, `ST_Envelope`,
-`ST_DWithin`, `ST_Perimeter` and `ST_Force2D` are **not** in 0.6.0).
-
-| group | functions |
-|-------|-----------|
-| constructors | `ST_Point` `ST_PointZ` `ST_PointM` `ST_PointZM` `ST_MakePoint` `ST_MakePointM` `ST_MakeBox2D` `ST_3DMakeBox` |
-| text / binary I/O | `ST_GeomFromText` (aliases `ST_GeometryFromText`, `ST_WKTToSQL`) `ST_GeomFromWKB` (alias `ST_WKBToSQL`) `ST_AsText` `ST_AsBinary` |
-| geohash | `ST_GeoHash` `ST_PointFromGeoHash` `ST_Box2dFromGeoHash` |
-| predicates | `ST_Intersects` `ST_Contains` `ST_Within` `ST_Covers` `ST_CoveredBy` `ST_Crosses` `ST_Disjoint` `ST_Equals` `ST_Overlaps` `ST_Touches` |
-| measurement | `ST_Area` `ST_Distance` `ST_Length` (alias `ST_Length2D`) |
-| accessors | `GeometryType` `ST_GeometryType` `ST_CoordDim` `ST_NDims` `ST_NPoints` (alias `ST_NumPoints`) `ST_NumInteriorRings` (alias `ST_NumInteriorRing`) `ST_StartPoint` `ST_EndPoint` `ST_IsClosed` `ST_IsEmpty` `ST_X` `ST_Y` `ST_Z` `ST_M` `ST_Dump` |
-| validation | `ST_IsValid` `ST_IsValidReason` |
-| processing | `ST_Centroid` `ST_ConvexHull` `ST_OrientedEnvelope` `ST_PointOnSurface` `ST_Simplify` `ST_SimplifyPreserveTopology` `ST_SimplifyVW` |
-| bounding box | `Box2D` `Box3D` `ST_XMin` `ST_XMax` `ST_YMin` `ST_YMax` `ST_ZMin` `ST_ZMax` `ST_Extent` (aggregate) |
-
 ## Verify
 
 Run from the project directory (`workdir/<project_name>/`) against the
@@ -149,8 +130,10 @@ Expected:
   supported.
 - Spatial joins (`JOIN ... ON ST_Contains(a.g, b.g)`) work but run as nested
   loop joins; there is no spatial index.
-- To list what a given version registers, compare
-  `ctx.state().scalar_functions()` before and after `register`.
+- The upstream README on `main` documents unreleased functions (for example
+  `ST_MakeEnvelope`, `ST_Envelope`, `ST_DWithin`, `ST_Perimeter` and
+  `ST_Force2D` are **not** in 0.6.0). To list what a given version registers,
+  compare `ctx.state().scalar_functions()` before and after `register`.
 - To register a subset, call the per-group functions that the top-level
   `register` calls, e.g. `geodatafusion::udf::native::constructors::register(&ctx)`
   or `geodatafusion::udf::geohash::register(&ctx)`. (The upstream README shows
