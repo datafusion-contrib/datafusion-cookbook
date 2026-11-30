@@ -47,18 +47,10 @@ DataFusion version chooses the project's arrow version, and adding a crate that
 needs a different arrow means downgrading DataFusion to match (or dropping it if
 the project doesn't actually query anything, e.g. a pure data generator).
 
-**Pick the DataFusion pin from your menu**: the `cargo add
-datafusion@55.0.0` above (arrow 59) is right for a project with no other
-arrow-based crates. A project using the [vortex](vortex.md) and/or
-[tpch](tpch.md) recipes (both arrow 57) should use
-`cargo add datafusion@51.0.0` instead — or skip DataFusion entirely if
-nothing is queried (e.g. a pure data generator). A project using the
-[variant](variant.md) recipe (arrow 60) should use
-`cargo add datafusion@56.0.0`.
+**Pick the DataFusion pin from your menu**: 
 
-Known-good versions per arrow major (verified against crates.io 2026-08-31,
-arrow 60 row added 2026-11-28; re-check before using new versions of
-DataFusion):
+Here are the known-good versions of crates for each arrow major version;
+re-check before using new versions of DataFusion):
 
 | arrow major |      datafusion |          vortex | tpchgen / tpchgen-arrow |
 |------------:|----------------:|----------------:|------------------------:|
