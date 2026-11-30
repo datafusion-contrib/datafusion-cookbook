@@ -20,7 +20,6 @@ system on. They also illustrate the types of systems that can be built easily:
 | Prompt | Builds | Uses Recipes |
 |--------|--------|--------------|
 | [flightsql-server](prompts/flightsql-server.md) | Flight SQL server exposing a directory of Parquet files, queried from the command line | base, cli, flight-sql-server, flight-sql-client |
-| [geo-sql](prompts/geo-sql.md) | Command line tool running geospatial SQL over a CSV file of WKT geometries | base, cli, geodatafusion |
 | [variant-cli](prompts/variant-cli.md) | Command line tool that loads JSON into Variant Parquet files and queries them with SQL | base, cli, variant |
 | [vortex-tpch](prompts/vortex-tpch.md) | TPC-H data generator writing Vortex files | base, cli, tpch, vortex |
 <!-- END GENERATED: prompt-index -->
