@@ -23,10 +23,18 @@ mkdir -p workdir
 cd workdir
 cargo new <project_name> --bin
 cd <project_name>
-cargo add datafusion@55.0.0   # SKIP this line if nothing is queried — see Versions
 ```
 
-**Before adding DataFusion, check the project actually runs queries.**
+For projects that run queries, choose the DataFusion version required by your
+recipes before the first build (see [Versions](#versions)).
+
+If the selected recipes have no version requirement, use the default:
+
+```shell
+cargo add datafusion@=55.0.0
+```
+
+Skip the DataFusion dependency for projects that only generate data.
 
 ## Verify
 

@@ -23,3 +23,7 @@ datafusion-cli -c "COPY (SELECT CAST(column1 AS INT) AS passenger_count FROM (VA
 
 Four newline-delimited JSON documents with differing fields, used by the
 [variant](../../recipes/variant.md) recipe.
+
+For a larger fixture, the [Variant CLI prompt](../../prompts/variant-cli.md#example-usage)
+includes the download and query for one million gzipped Bluesky events. Its
+[example output](../../prompts/variant-cli.md#example-output) gives the five result rows.

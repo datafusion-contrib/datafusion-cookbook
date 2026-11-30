@@ -3,7 +3,7 @@ name: variant
 category: semi-structured-data
 provides: Store and query JSON-like data as Variant
 status: verified
-verified: 2026-11-28
+verified: 2026-11-30
 arrow_major: 60
 crates: datafusion-variant@56.0.0, parquet@60.2.0
 datafusion: 56.0.0
@@ -20,13 +20,13 @@ Parquet files.
 
 ## Dependencies
 
-This recipe needs DataFusion 56 (arrow 60), so use that pin instead of the
-[base](base.md) default:
+Use the DataFusion 56 pin when scaffolding the [base](base.md) project.
+These commands show the complete dependencies for the example:
 
 ```shell
-cargo add datafusion@56.0.0
-cargo add datafusion-variant@56.0.0
-cargo add parquet@60.2.0 --features variant_experimental
+cargo add datafusion@=56.0.0
+cargo add datafusion-variant@=56.0.0
+cargo add parquet@=60.2.0 --features variant_experimental
 cargo add tokio@1 --features rt-multi-thread,macros
 ```
 
@@ -43,7 +43,7 @@ cross-crate matrix in [base](base.md) before combining it with other recipes.
 ## Code
 
 Register the Variant support once, right after creating the
-`SessionContext` and before running any SQL. Everything else is plain SQL.
+`SessionContext` and before running any SQL.
 
 This `src/main.rs` loads a newline-delimited JSON file into a Variant
 column, writes it to Parquet with two fields shredded into typed columns,
@@ -62,15 +62,17 @@ async fn main() -> datafusion::error::Result<()> {
     // Adds the VARIANT type, the Variant functions and `:` field access.
     register_all(&mut ctx)?;
 
-    // Read each line of the file as one string: a CSV with a single column,
-    // using a delimiter (tab) and quote (0x01) that cannot appear unescaped
-    // in JSON text. Also works for .ndjson.gz with 'format.compression' 'gzip'.
+    // Read each JSON document as one CSV field. Valid JSON can contain literal
+    // tabs as whitespace, but never contains the raw delimiter or quote bytes below.
+    let compression = if path.ends_with(".gz") { "gzip" } else { "uncompressed" };
+    let path = path.replace('\'', "''");
     ctx.sql(&format!(
         r#"CREATE EXTERNAL TABLE raw (json_data VARCHAR)
            STORED AS CSV LOCATION '{path}'
            OPTIONS ('format.has_header' 'false',
-                    'format.delimiter' E'\t',
-                    'format.quote' E'\u0001')"#
+                    'format.delimiter' E'\u001f',
+                    'format.quote' E'\u0001',
+                    'format.compression' '{compression}')"#
     ))
     .await?;
 
@@ -160,8 +162,8 @@ Expected output, exactly:
   Wrap the column as `to_json(variant_get(event, '$'))`, which works on
   shredded and unshredded columns alike. Extracting fields (`event:a.b`) and
   `schema_of_variant` are not affected.
-- Selecting a Variant column without `to_json` prints its storage struct
-  (hex `metadata` / `value` bytes), not JSON.
+- After `register_all`, `DataFrame::show()` displays `SELECT event` as JSON,
+  including when the Parquet column has shredded object fields.
 - **Without `parquet`'s `variant_experimental` feature** the program still
   builds and runs, but the files it writes carry no `VARIANT` annotation:
   other engines (e.g. DuckDB) see a plain struct of binary columns rather
@@ -172,13 +174,10 @@ Expected output, exactly:
 - To query a directory of Parquet files (especially one mixing shredded and
   unshredded files) use `CREATE EXTERNAL TABLE t STORED AS PARQUET LOCATION
   'dir/'` rather than `FROM 'dir/'`.
-- **Larger test data:** the Bluesky event files from
-  [JSONBench](https://github.com/ClickHouse/JSONBench) are gzipped NDJSON
-  with 1,000,000 events (about 135 MB) each, at
-  `https://clickhouse-public-datasets.s3.amazonaws.com/bluesky/file_0001.json.gz`
-  through `file_0100.json.gz`. Load them with the same `raw` table plus
-  `'format.compression' 'gzip'`; fields worth shredding are `kind`, `did`,
-  `time_us`, `commit.collection` and `commit.operation`.
+- The example also accepts gzipped NDJSON files ending in `.gz`. See
+  the [Variant CLI example](../prompts/variant-cli.md#example-usage) for the
+  Bluesky JSONBench download, nested shredding layout, and query, and its
+  [expected output](../prompts/variant-cli.md#example-output) for the result.
 - `register_all` replaces the session's type planner and same-named
   functions and clears prepared statements, so call it during setup.
 - The crate aims for Apache Spark Variant compatibility but is incomplete
