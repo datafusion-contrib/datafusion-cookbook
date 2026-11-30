@@ -12,23 +12,14 @@ datafusion: 56.0.0
 # REPL (interactive SQL prompt)
 
 Give your tool the same interactive SQL prompt as
-[datafusion-cli](https://datafusion.apache.org/user-guide/cli/) — line
+[datafusion-cli] — line
 editing, history, multi-line statements, `\d`-style commands, formatted
-result tables — running against a `SessionContext` that you build and
+result tables — running against a [`SessionContext`] that you build and
 customize.
-
-`datafusion-cli` is published as a library crate (`datafusion_cli`) as well as
-a binary. The binary's `main.rs` is a thin wrapper: it builds a
-`SessionContext` and hands it to the library's read-execute-print loop. This
-recipe does the same, so anything you register on the context (tables,
-functions, other recipes such as [variant](variant.md)) is available at the
-prompt.
 
 ## Dependencies
 
-`datafusion-cli` must be the **same version** as `datafusion`. This recipe is
-verified with DataFusion 56 (arrow 60), so use that pin instead of the
-[base](base.md) default:
+`datafusion-cli` must be the **same version** as `datafusion`. For example 
 
 ```shell
 cargo add datafusion@56.0.0
@@ -40,7 +31,7 @@ cargo add tokio@1 --features rt-multi-thread,macros
 
 `datafusion-cli` is released with DataFusion and shares its version number:
 `datafusion-cli` `N.x.y` requires `datafusion` `N.x.y`. See the cross-crate
-matrix in [base](base.md) before combining it with other recipes.
+matrix in [base](base.md) for combining it with other recipes.
 
 ## Code
 
@@ -48,11 +39,11 @@ The library pieces used here:
 
 | Item | Purpose |
 |------|---------|
-| `datafusion_cli::exec::exec_from_repl` | The interactive prompt; returns when the user quits |
-| `datafusion_cli::exec::exec_from_commands` | Run SQL strings, print the results, and return |
-| `datafusion_cli::exec::exec_from_files` | Run SQL from files (`;`-terminated statements) |
-| `datafusion_cli::print_options::PrintOptions` | Output format, row limit, timing lines, color |
-| `datafusion_cli::cli_context::CliSessionContext` | Trait for what the loop runs against; implemented for `SessionContext` |
+| [`exec_from_repl`] | The interactive prompt; returns when the user quits |
+| [`exec_from_commands`] | Run SQL strings, print the results, and return |
+| [`exec_from_files`] | Run SQL from files (`;`-terminated statements) |
+| [`PrintOptions`] | Output format, row limit, timing lines, color |
+| [`CliSessionContext`] | Trait for what the loop runs against; implemented for [`SessionContext`] |
 
 This `src/main.rs` starts the prompt when run with no arguments, and
 otherwise runs each argument as SQL and exits:
@@ -112,19 +103,17 @@ async fn run() -> Result<()> {
 ### Combining with other recipes
 
 Apply the other recipe's session setup at the "Customize the session here"
-comment. For example, to get a prompt that understands
-[Variant](variant.md), add that recipe's dependencies and change two lines:
+comment. 
+
+For example, to get a REPL that understands [Variant](variant.md), add that
+recipe's dependencies and change two lines:
 
 ```rust
     let mut ctx = SessionContext::new_with_config(config).enable_url_table();
     datafusion_variant::register_all(&mut ctx)?;
 ```
-
-Then `SELECT event:service::VARCHAR FROM 'events.parquet'`, `parse_json`, and
-`COPY ... OPTIONS ('variant.shredding' ...)` all work at the prompt.
-
 To add flags or subcommands, parse them with the [cli](cli.md) recipe and
-call `exec_from_repl` / `exec_from_commands` from the matching arm (for
+call [`exec_from_repl`] / [`exec_from_commands`] from the matching arm (for
 example a `query` subcommand that runs its SQL argument, or starts the
 prompt when none is given).
 
@@ -188,13 +177,13 @@ appears; `\?` lists the commands and `\q` (or Ctrl-D) exits.
   keeps reading lines. Lines starting with `\` are commands: `\?` help,
   `\q` quit, `\d` list tables, `\d name` describe a table, `\i file` run a
   SQL file, `\pset format csv` change the output format.
-- `exec_from_repl` prints SQL errors and keeps going. `exec_from_commands`
-  and `exec_from_files` return the first error to the caller.
-- `quiet: true` in `PrintOptions` drops the `N row(s) fetched` / `Elapsed`
+- [`exec_from_repl`] prints SQL errors and keeps going. [`exec_from_commands`]
+  and [`exec_from_files`] return the first error to the caller.
+- `quiet: true` in [`PrintOptions`] drops the `N row(s) fetched` / `Elapsed`
   lines — useful when the output is consumed by another program.
-  `PrintFormat` also has `Csv`, `Tsv`, `Json` and `NdJson`.
+  [`PrintFormat`] also has `Csv`, `Tsv`, `Json` and `NdJson`.
 - `maxrows` only limits the `Table` / `Automatic` formats; use
-  `MaxRows::Unlimited` to print everything.
+  [`MaxRows::Unlimited`] to print everything.
 - The prompt reads and writes its history in a file named `.history` in the
   current directory. The file name and the `> ` prompt text are not
   configurable in 56.0.0.
@@ -202,20 +191,34 @@ appears; `\?` lists the commands and `\q` (or Ctrl-D) exits.
   `DataFrame::show`, so extension types print as their storage: a Variant
   column shows as a `{metadata: ..., value: ...}` struct. Wrap it in
   `to_json(...)` to see JSON.
-- Without `with_information_schema(true)`, `\d` and `SHOW TABLES` fail.
+- Without [`with_information_schema(true)`], `\d` and `SHOW TABLES` fail.
 - To change what happens to each statement (rewrite plans, add
-  authorization, route to a remote engine), implement `CliSessionContext`
-  for your own type and pass that instead of the `SessionContext`. See the
-  [upstream example](https://github.com/apache/datafusion/blob/56.0.0/datafusion-cli/examples/cli-session-context.rs).
-- The `datafusion-cli` binary's
-  [`main.rs`](https://github.com/apache/datafusion/blob/56.0.0/datafusion-cli/src/main.rs)
-  sets up more than this recipe: memory and disk limits, `NULL` display for
+  authorization, route to a remote engine), implement [`CliSessionContext`]
+  for your own type and pass that instead of the [`SessionContext`]. See the
+  [upstream example].
+- The `datafusion-cli` binary's [`main.rs`] sets up more than this recipe: memory and disk limits, `NULL` display for
   nulls, `~/.datafusionrc`, a catalog that registers object stores on demand
   so `FROM 's3://bucket/file.parquet'` works
-  (`datafusion_cli::catalog::DynamicObjectStoreCatalog`), and table functions
-  such as `parquet_metadata` (`datafusion_cli::functions`). All of it is
+  ([`DynamicObjectStoreCatalog`]), and table functions
+  such as `parquet_metadata` (the [`functions`] module). All of it is
   public API; copy the parts you need.
 - The crate has no feature flags, so it always brings in the AWS, GCP and
   HTTP object store clients and `datafusion-spark`. Expect a longer first
   build than DataFusion alone.
-- API docs: [docs.rs/datafusion-cli](https://docs.rs/datafusion-cli/56.0.0/datafusion_cli/).
+- API docs: [docs.rs/datafusion-cli].
+
+[datafusion-cli]: https://datafusion.apache.org/user-guide/cli/
+[docs.rs/datafusion-cli]: https://docs.rs/datafusion-cli/56.0.0/datafusion_cli/
+[`exec_from_repl`]: https://docs.rs/datafusion-cli/56.0.0/datafusion_cli/exec/fn.exec_from_repl.html
+[`exec_from_commands`]: https://docs.rs/datafusion-cli/56.0.0/datafusion_cli/exec/fn.exec_from_commands.html
+[`exec_from_files`]: https://docs.rs/datafusion-cli/56.0.0/datafusion_cli/exec/fn.exec_from_files.html
+[`PrintOptions`]: https://docs.rs/datafusion-cli/56.0.0/datafusion_cli/print_options/struct.PrintOptions.html
+[`PrintFormat`]: https://docs.rs/datafusion-cli/56.0.0/datafusion_cli/print_format/enum.PrintFormat.html
+[`MaxRows::Unlimited`]: https://docs.rs/datafusion-cli/56.0.0/datafusion_cli/print_options/enum.MaxRows.html
+[`CliSessionContext`]: https://docs.rs/datafusion-cli/56.0.0/datafusion_cli/cli_context/trait.CliSessionContext.html
+[`DynamicObjectStoreCatalog`]: https://docs.rs/datafusion-cli/56.0.0/datafusion_cli/catalog/struct.DynamicObjectStoreCatalog.html
+[`functions`]: https://docs.rs/datafusion-cli/56.0.0/datafusion_cli/functions/index.html
+[`SessionContext`]: https://docs.rs/datafusion/56.0.0/datafusion/execution/context/struct.SessionContext.html
+[`with_information_schema(true)`]: https://docs.rs/datafusion/56.0.0/datafusion/prelude/struct.SessionConfig.html#method.with_information_schema
+[upstream example]: https://github.com/apache/datafusion/blob/56.0.0/datafusion-cli/examples/cli-session-context.rs
+[`main.rs`]: https://github.com/apache/datafusion/blob/56.0.0/datafusion-cli/src/main.rs
