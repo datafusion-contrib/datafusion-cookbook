@@ -27,3 +27,18 @@ Four newline-delimited JSON documents with differing fields, used by the
 For a larger fixture, the [Variant CLI prompt](../../prompts/variant-cli.md#example-usage)
 includes the download and query for one million gzipped Bluesky events. Its
 [example output](../../prompts/variant-cli.md#example-output) gives the five result rows.
+
+## places.csv
+
+Five rows of `name, wkt`: three points (`origin` at `0 0`, `harbor` at `3 4`,
+`summit` at `10 10`), a 4 x 3 polygon (`park`) and a three-vertex linestring
+(`trail`). Coordinates are small integers so planar results are exact. Used by
+the [geodatafusion](../../recipes/geodatafusion.md) recipe.
+
+| query | result |
+|-------|--------|
+| `select count(*) from places` | `5` |
+| `select ST_Area(ST_GeomFromText(wkt)) from places where name = 'park'` | `12.0` |
+| `select ST_Length(ST_GeomFromText(wkt)) from places where name = 'trail'` | `11.0` |
+
+Hand-written; edit the file directly.

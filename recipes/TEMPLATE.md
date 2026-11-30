@@ -12,7 +12,7 @@ Any new recipe should have
 
 ---
 name: <kebab-case-slug>
-category: <one of: base | repl-cli | file-formats | semi-structured-data | data-generation | interop | connectors | wire-transport | observability>
+category: <one of: base | repl-cli | file-formats | semi-structured-data | geospatial | data-generation | interop | connectors | wire-transport | observability>
 provides: <one line shown in the index tables>
 status: draft                  # draft | blocked | verified
 status_note: not yet written   # free text shown in the future-recipes index
