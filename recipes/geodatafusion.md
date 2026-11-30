@@ -32,10 +32,6 @@ Each geodatafusion release supports exactly one DataFusion major; see the
 version matrix in [base](base.md#versions) for which release matches each
 DataFusion / arrow version.
 
-There is no release for DataFusion 56 (arrow 60) yet, so this recipe cannot
-be combined with recipes that need DataFusion 56, such as
-[variant](variant.md).
-
 ## Code
 
 One call registers every function on the context; after that they are plain
