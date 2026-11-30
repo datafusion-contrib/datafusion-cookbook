@@ -24,8 +24,6 @@ cargo add geodatafusion@=0.6.0
 cargo add tokio@1 --features full
 ```
 
-geodatafusion 0.6.0 requires rustc 1.95 or newer.
-
 ## Versions
 
 Each geodatafusion release supports exactly one DataFusion major; see the
@@ -55,8 +53,6 @@ async fn main() -> Result<()> {
     Ok(())
 }
 ```
-
-`geodatafusion::register` returns `()`, so there is no `?` on it.
 
 Geometries are GeoArrow arrays, not strings: parse text columns with
 `ST_GeomFromText(wkt)` (or `ST_GeomFromWKB(bytes)`) before passing them to any
@@ -121,18 +117,6 @@ Expected:
 
 ## Notes
 
-- All measurements and predicates are **planar** (computed by the
-  [geo](https://crates.io/crates/geo) crate on raw coordinates).
-  `ST_Distance` on longitude / latitude returns degrees, not metres; there is
-  no geography type or reprojection (`ST_Transform`).
-- `ST_Extent` fails in 0.6.0 at execution time with
-  `number of columns(4) must match number of fields(1) in schema`. Use
-  `min(ST_XMin(g))`, `min(ST_YMin(g))`, `max(ST_XMax(g))`, `max(ST_YMax(g))`
-  instead.
-- `ST_GeoHash` takes only a point; the PostGIS precision argument is not
-  supported.
-- Spatial joins (`JOIN ... ON ST_Contains(a.g, b.g)`) work but run as nested
-  loop joins; there is no spatial index.
 - To list what a given version registers, compare
   `ctx.state().scalar_functions()` before and after `register`.
 - To register a subset, call the per-group functions that the top-level
