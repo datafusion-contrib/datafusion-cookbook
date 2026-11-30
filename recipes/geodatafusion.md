@@ -62,6 +62,9 @@ Geometries are GeoArrow arrays, not strings: parse text columns with
 `ST_GeomFromText(wkt)` (or `ST_GeomFromWKB(bytes)`) before passing them to any
 other function, and wrap geometry results in `ST_AsText(...)` to print them.
 
+For the list of available functions, see the
+[geodatafusion docs](https://docs.rs/geodatafusion/0.6.0).
+
 ## Verify
 
 Run from the project directory (`workdir/<project_name>/`) against the
@@ -130,10 +133,8 @@ Expected:
   supported.
 - Spatial joins (`JOIN ... ON ST_Contains(a.g, b.g)`) work but run as nested
   loop joins; there is no spatial index.
-- The upstream README on `main` documents unreleased functions (for example
-  `ST_MakeEnvelope`, `ST_Envelope`, `ST_DWithin`, `ST_Perimeter` and
-  `ST_Force2D` are **not** in 0.6.0). To list what a given version registers,
-  compare `ctx.state().scalar_functions()` before and after `register`.
+- To list what a given version registers, compare
+  `ctx.state().scalar_functions()` before and after `register`.
 - To register a subset, call the per-group functions that the top-level
   `register` calls, e.g. `geodatafusion::udf::native::constructors::register(&ctx)`
   or `geodatafusion::udf::geohash::register(&ctx)`. (The upstream README shows
