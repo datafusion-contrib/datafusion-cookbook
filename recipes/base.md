@@ -59,15 +59,15 @@ the project doesn't actually query anything, e.g. a pure data generator).
 versions of crates for each arrow major version (re-check before using new
 versions of DataFusion):
 
-| arrow major |      datafusion |          vortex | tpchgen / tpchgen-arrow | geodatafusion |
-|------------:|----------------:|----------------:|------------------------:|--------------:|
-|          60 |        56.0.0   |     not checked |             not checked |          none |
-|          59 |        55.0.0   |           none  |                  3.0.0  |         0.6.0 |
-|          58 | 53.0.0 – 54.0.0 | 0.67.0 – 0.85.0 |                    none | 0.4.0 – 0.5.0 |
-|          57 | 51.0.0 – 52.0.0 | 0.65.0 – 0.66.0 |                   2.0.2 | 0.2.0 – 0.3.0 |
-|          56 |          50.0.0 |            none |                    none |         0.1.1 |
-|          55 | 47.0.0 – 49.0.0 |            none |                    none |          none |
-|          54 |          46.0.0 |            none |                   1.1.1 |          none |
+| arrow major |      datafusion |          vortex | tpchgen / tpchgen-arrow | geodatafusion | datafusion-variant |
+|------------:|----------------:|----------------:|------------------------:|--------------:|-------------------:|
+|          60 |        56.0.0   |     not checked |             not checked |          none |             56.0.0 |
+|          59 |        55.0.0   |           none  |                  3.0.0  |         0.6.0 |               none |
+|          58 | 53.0.0 – 54.0.0 | 0.67.0 – 0.85.0 |                    none | 0.4.0 – 0.5.0 |               none |
+|          57 | 51.0.0 – 52.0.0 | 0.65.0 – 0.66.0 |                   2.0.2 | 0.2.0 – 0.3.0 |              0.1.0 |
+|          56 |          50.0.0 |            none |                    none |         0.1.1 |               none |
+|          55 | 47.0.0 – 49.0.0 |            none |                    none |          none |               none |
+|          54 |          46.0.0 |            none |                   1.1.1 |          none |               none |
 
 To check which arrow version a project resolved:
 
