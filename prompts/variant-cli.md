@@ -1,7 +1,7 @@
 ---
 name: variant-cli
 builds: Command line tool that loads JSON into Variant Parquet files and queries them with SQL
-recipes: [base, cli, variant]
+recipes: [base, cli, repl, variant]
 ---
 
 # Query JSON as Variant from the command line
@@ -27,6 +27,9 @@ variant-cli load events.ndjson --output events.parquet \
 variant-cli query events.parquet \
     "SELECT data:service::VARCHAR AS service, count(*) AS errors
      FROM t WHERE data:status::BIGINT >= 400 GROUP BY 1 ORDER BY 1"
+
+# with no SQL, start an interactive SQL prompt with `t` available
+variant-cli query events.parquet
 
 # print the merged schema of all the documents
 variant-cli schema events.parquet
@@ -95,10 +98,11 @@ Wrote bluesky.parquet (1000000 rows, 0 malformed lines skipped) in 2.61s
 3. Malformed lines do not fail the load; report how many were skipped
 4. Gzip-compressed input (`.gz`) is read directly
 5. `query`: run a SQL query over a Parquet file written by `load`
-6. `schema`: print the merged schema of the documents in a Parquet file
-7. The Parquet files are readable as Variant by other engines
+6. `query` with no SQL: an interactive SQL prompt (line editing, history,
+   multi-line statements) over the same table
+7. `schema`: print the merged schema of the documents in a Parquet file
+8. The Parquet files are readable as Variant by other engines
 
 ## Additional potential options
 
 1. Load a directory of NDJSON files into a directory of Parquet files in parallel
-2. An interactive SQL prompt when `query` is given no SQL
