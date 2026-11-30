@@ -47,10 +47,9 @@ DataFusion version chooses the project's arrow version, and adding a crate that
 needs a different arrow means downgrading DataFusion to match (or dropping it if
 the project doesn't actually query anything, e.g. a pure data generator).
 
-**Pick the DataFusion pin from your menu**: 
-
-Here are the known-good versions of crates for each arrow major version;
-re-check before using new versions of DataFusion):
+**Pick the DataFusion pin from your menu.** Here are the known-good
+versions of crates for each arrow major version (re-check before using new
+versions of DataFusion):
 
 | arrow major |      datafusion |          vortex | tpchgen / tpchgen-arrow |
 |------------:|----------------:|----------------:|------------------------:|

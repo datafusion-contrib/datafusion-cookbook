@@ -37,13 +37,13 @@ type (see Notes).
 ## Versions
 
 The major version of `datafusion-variant` matches the DataFusion major version
-it works with; Use the full cross-crate matrix in [base](base.md) for other versions
+it works with: `56.a.b` works with any DataFusion `56.x.y` (arrow 60). See the
+cross-crate matrix in [base](base.md) before combining it with other recipes.
 
 ## Code
 
 Register the Variant support once, right after creating the
 `SessionContext` and before running any SQL. Everything else is plain SQL.
-
 
 This `src/main.rs` loads a newline-delimited JSON file into a Variant
 column, writes it to Parquet with two fields shredded into typed columns,
@@ -138,7 +138,8 @@ Expected output, exactly:
 +-------------------------------------------------------------------------------------------------+
 ```
 
-# Notes
+## Notes
+
 - **Cast before comparing, grouping or joining.** `WHERE event:status >= 400`
   fails to plan (`Cannot infer common argument type`), and `GROUP BY
   event:service` silently puts equal values in separate groups. Write
@@ -171,6 +172,13 @@ Expected output, exactly:
 - To query a directory of Parquet files (especially one mixing shredded and
   unshredded files) use `CREATE EXTERNAL TABLE t STORED AS PARQUET LOCATION
   'dir/'` rather than `FROM 'dir/'`.
+- **Larger test data:** the Bluesky event files from
+  [JSONBench](https://github.com/ClickHouse/JSONBench) are gzipped NDJSON
+  with 1,000,000 events (about 135 MB) each, at
+  `https://clickhouse-public-datasets.s3.amazonaws.com/bluesky/file_0001.json.gz`
+  through `file_0100.json.gz`. Load them with the same `raw` table plus
+  `'format.compression' 'gzip'`; fields worth shredding are `kind`, `did`,
+  `time_us`, `commit.collection` and `commit.operation`.
 - `register_all` replaces the session's type planner and same-named
   functions and clears prepared statements, so call it during setup.
 - The crate aims for Apache Spark Variant compatibility but is incomplete
