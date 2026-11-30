@@ -16,6 +16,9 @@ predicates, measurements) to a DataFusion `SessionContext` using
 [geodatafusion](https://github.com/datafusion-contrib/geodatafusion), which is
 built on [GeoArrow](https://geoarrow.org/).
 
+Upstream docs: [README](https://github.com/datafusion-contrib/geodatafusion)
+and [docs.rs](https://docs.rs/geodatafusion/0.6.0).
+
 ## Dependencies
 
 ```shell
@@ -128,5 +131,3 @@ Expected:
   (read, with bounding-box pushdown) and `geodatafusion-geojson` (write
   only). Each provides a `FileFormatFactory` to pass to
   `SessionStateBuilder::with_file_formats`.
-- Upstream docs: [README](https://github.com/datafusion-contrib/geodatafusion)
-  and [docs.rs](https://docs.rs/geodatafusion/0.6.0).
