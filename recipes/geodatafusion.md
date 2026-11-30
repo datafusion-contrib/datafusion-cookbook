@@ -28,17 +28,9 @@ geodatafusion 0.6.0 requires rustc 1.95 or newer.
 
 ## Versions
 
-Each geodatafusion release supports exactly one DataFusion major (verified
-against crates.io 2026-11-30; full cross-crate matrix in [base](base.md)):
-
-|        geodatafusion | needs datafusion | needs arrow | geoarrow |
-|---------------------:|-----------------:|------------:|---------:|
-| 0.6.0 (this recipe)  |              ^55 |          59 |    0.9.0 |
-|                0.5.0 |              ^54 |          58 |    0.8.0 |
-|                0.4.0 |              ^53 |          58 |    0.8.0 |
-|                0.3.0 |              ^52 |          57 |    0.7.0 |
-|                0.2.0 |              ^51 |          57 |    0.7.0 |
-|                0.1.1 |              ^50 |          56 |    0.6.1 |
+Each geodatafusion release supports exactly one DataFusion major; see the
+version matrix in [base](base.md#versions) for which release matches each
+DataFusion / arrow version.
 
 There is no release for DataFusion 56 (arrow 60) yet, so this recipe cannot
 be combined with recipes that need DataFusion 56, such as
