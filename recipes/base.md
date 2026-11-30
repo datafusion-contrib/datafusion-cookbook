@@ -23,10 +23,18 @@ mkdir -p workdir
 cd workdir
 cargo new <project_name> --bin
 cd <project_name>
-cargo add datafusion@55.0.0   # SKIP this line if nothing is queried — see Versions
 ```
 
-**Before adding DataFusion, check the project actually runs queries.**
+For projects that run queries, choose the DataFusion version required by your
+recipes before the first build (see [Versions](#versions)).
+
+If the selected recipes have no version requirement, use the default:
+
+```shell
+cargo add datafusion@=55.0.0
+```
+
+Skip the DataFusion dependency for projects that only generate data.
 
 ## Verify
 
@@ -47,18 +55,13 @@ DataFusion version chooses the project's arrow version, and adding a crate that
 needs a different arrow means downgrading DataFusion to match (or dropping it if
 the project doesn't actually query anything, e.g. a pure data generator).
 
-**Pick the DataFusion pin from your menu**: the `cargo add
-datafusion@55.0.0` above (arrow 59) is right for a project with no other
-arrow-based crates. A project using the [vortex](vortex.md) and/or
-[tpch](tpch.md) recipes (both arrow 57) should use
-`cargo add datafusion@51.0.0` instead — or skip DataFusion entirely if
-nothing is queried (e.g. a pure data generator).
-
-Known-good versions per arrow major (verified against crates.io 2026-08-31;
-re-check before using new versions of DataFusion):
+**Pick the DataFusion pin from your menu.** Here are the known-good
+versions of crates for each arrow major version (re-check before using new
+versions of DataFusion):
 
 | arrow major |      datafusion |          vortex | tpchgen / tpchgen-arrow |
 |------------:|----------------:|----------------:|------------------------:|
+|          60 |        56.0.0   |     not checked |             not checked |
 |          59 |        55.0.0   |           none  |                  3.0.0  |
 |          58 | 53.0.0 – 54.0.0 | 0.67.0 – 0.85.0 |                    none |
 |          57 | 51.0.0 – 52.0.0 | 0.65.0 – 0.66.0 |                   2.0.2 |

@@ -16,3 +16,6 @@ resources/_gen
 public/
 .hugo_build.lock
 workdir/
+
+# Keep the CLI's pinned dependency graph in version control.
+!/variant-cli/Cargo.lock
