@@ -3,18 +3,18 @@ name: tracing
 category: observability
 provides: OpenTelemetry traces of query planning and execution
 status: verified
-verified: 2026-11-30
+verified: 2026-12-01
 arrow_major: 60
-crates: datafusion-tracing@56.0.0, opentelemetry@0.31.0, opentelemetry_sdk@0.31.0, opentelemetry-otlp@0.31.1, tracing-opentelemetry@0.32.1
+crates: datafusion-tracing@56.0.0, instrumented-object-store@56.0.0, object_store@0.14.2, opentelemetry@0.31.0, opentelemetry_sdk@0.31.0, opentelemetry-otlp@0.31.1, tracing-opentelemetry@0.32.1
 datafusion: 56.0.0
 ---
 
 # Tracing
 
 Record what a query did and where the time went: one span for each
-planning phase and each operator of the physical plan, with DataFusion's
-metrics (rows, bytes, compute time) attached, using
-[datafusion-tracing](https://github.com/datafusion-contrib/datafusion-tracing).
+planning phase, each operator of the physical plan (with DataFusion's
+metrics: rows, bytes, compute time) and each file or object store request,
+using [datafusion-tracing](https://github.com/datafusion-contrib/datafusion-tracing).
 
 The spans are sent over [OTLP] (the OpenTelemetry Protocol) to any
 [OpenTelemetry] collector (Jaeger, Datadog, Grafana Tempo, ...), where each
@@ -33,6 +33,8 @@ Upstream docs: [README], [API docs], [OTLP example].
 ```shell
 cargo add datafusion@56.0.0
 cargo add datafusion-tracing@56.0.0
+cargo add instrumented-object-store@56.0.0
+cargo add object_store@0.14.2 url@2
 cargo add tokio@1 --features rt-multi-thread,macros
 cargo add tracing@0.1 tracing-subscriber@0.3
 cargo add opentelemetry@0.31 tracing-opentelemetry@0.32
@@ -52,11 +54,26 @@ its [examples `Cargo.toml`].
 The major version of `datafusion-tracing` matches the DataFusion major
 version it works with: `56.a.b` works with any DataFusion `56.x.y`
 (arrow 60), and there is a release for each DataFusion major back to 47
-(see the cross-crate matrix in [base](base.md)). 
-
+(see the cross-crate matrix in [base](base.md)).
 
 The crate depends on `tracing` only. The OpenTelemetry crates are used
 in the example below of where to send the spans.
+
+`instrumented-object-store` is released from the same repository with the
+same version numbers and all three must line up:
+
+| datafusion | instrumented-object-store | object_store |
+|-----------:|--------------------------:|-------------:|
+|     56.0.0 |                    56.0.0 |       0.14.2 |
+|     55.0.0 |                    55.0.0 |       0.13.2 |
+|     54.0.0 |                    54.0.0 |       0.13.2 |
+|     53.0.0 |                    53.0.0 |       0.13.2 |
+|     52.0.0 |                    52.0.0 |       0.12.4 |
+|     51.0.0 |                    51.0.0 |       0.12.4 |
+|     50.0.0 |                    50.0.0 |       0.12.3 |
+|     49.0.0 |                    49.0.0 |       0.12.3 |
+|     48.0.0 |                    48.0.0 |       0.12.1 |
+|     47.0.0 |           47.0.0 – 47.0.1 |       0.12.0 |
 
 ## Code
 
@@ -64,7 +81,8 @@ Three pieces, each needed once per program:
 
 1. `init_tracing`: connect [`tracing`] to an [OTLP exporter] (at startup).
 2. `traced_context`: build the [`SessionContext`] with the instrumentation
-   rules. Use it wherever the project would call [`SessionContext::new()`].
+   rules and an instrumented object store. Use it wherever the project
+   would call [`SessionContext::new()`].
 3. A root span around each unit of work ([`#[instrument]`][instrument] on `run`), so all
    the spans of one command land in one trace.
 
@@ -78,6 +96,8 @@ This `src/main.rs` runs one query over a Parquet file and exports its
 trace:
 
 ```rust
+use std::sync::Arc;
+
 use datafusion::error::{DataFusionError, Result};
 use datafusion::execution::SessionStateBuilder;
 use datafusion::prelude::*;
@@ -85,11 +105,14 @@ use datafusion_tracing::{
     InstrumentationOptions, RuleInstrumentationOptions, instrument_rules_with_info_spans,
     instrument_with_info_spans,
 };
+use instrumented_object_store::instrument_object_store;
+use object_store::local::LocalFileSystem;
 use opentelemetry::trace::TracerProvider;
 use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::trace::SdkTracerProvider;
 use tracing::instrument;
 use tracing_subscriber::prelude::*;
+use url::Url;
 
 /// Name the traces are filed under in the trace viewer.
 const SERVICE_NAME: &str = "my-tool";
@@ -128,7 +151,7 @@ async fn run(path: &str) -> Result<()> {
 }
 
 /// A SessionContext that emits a span for each planning phase, each
-/// optimizer rule and each operator of the physical plan.
+/// operator of the physical plan and each read or write of a file.
 fn traced_context() -> SessionContext {
     // One span per ExecutionPlan node, with DataFusion's metrics
     // (output_rows, elapsed_compute, ...) recorded as span attributes.
@@ -146,7 +169,14 @@ fn traced_context() -> SessionContext {
         options: RuleInstrumentationOptions::phase_only(),
         state: state
     );
-    SessionContext::new_with_state(state)
+    let ctx = SessionContext::new_with_state(state);
+
+    // One span per object store request (get, put, list, ...), named
+    // `local_fs.<operation>`. Wrap and register every store the tool reads
+    // from or writes to (S3, GCS, ...) the same way, under its own URL.
+    let store = instrument_object_store(Arc::new(LocalFileSystem::new()), "local_fs");
+    ctx.register_object_store(&Url::parse("file://").unwrap(), store);
+    ctx
 }
 
 /// Sends `tracing` spans to an OpenTelemetry collector over OTLP/gRPC.
@@ -213,13 +243,15 @@ SortExec
 SortPreservingMergeExec
 analyze_logical_plan
 create_physical_plan
+local_fs.get_opts
+local_fs.get_ranges
 optimize_logical_plan
 optimize_physical_plan
 run
 ```
 
 Note: `RepartitionExec` and `SortPreservingMergeExec` are missing on a machine
-with one core; the other ten names are always present. An empty result
+with one core; the other twelve names are always present. An empty result
 means no trace arrived: see the first two Notes.
 
 To look at the trace, open http://localhost:16686, pick the service
@@ -242,8 +274,8 @@ To look at the trace, open http://localhost:16686, pick the service
 - **Register the execution rule after any other physical optimizer rule**,
   so it wraps the final plan.
 - `RuleInstrumentationOptions::phase_only()` gives one span per planning
-  phase (15 spans for the query above). `::full()` adds one span per
-  optimizer rule (91 spans), and `::full().with_plan_diff()` also records
+  phase (19 spans for the query above). `::full()` adds one span per
+  optimizer rule (95 spans), and `::full().with_plan_diff()` also records
   how each rule changed the plan. Use those to find a slow or misbehaving
   rule; they are noisy otherwise.
 - Operator spans are named after the operator (`FilterExec`) and carry
@@ -251,20 +283,12 @@ To look at the trace, open http://localhost:16686, pick the service
   attributes such as `output_rows`, `elapsed_compute` and, for scans,
   `bytes_scanned` and the pruning counters. An operator span covers the
   time until its output stream is exhausted, including its children.
-- **To trace file and object store I/O**, add
-  `instrumented-object-store@56.0.0`, `object_store@0.14.2` and `url@2`, and
-  register a wrapped store on the context. Each `get`, `put` and `list`
-  becomes a span such as `local_fs.get_ranges` with the location and byte
-  ranges:
-
-  ```rust
-  let store = instrumented_object_store::instrument_object_store(
-      std::sync::Arc::new(object_store::local::LocalFileSystem::new()),
-      "local_fs",
-  );
-  ctx.register_object_store(&url::Url::parse("file://").unwrap(), store);
-  ```
-
+- Object store spans are named `<name>.<operation>` (`local_fs.get_ranges`),
+  where the name is the second argument of `instrument_object_store`, and
+  carry the location, the byte ranges requested and the size of the result.
+  **Only stores registered through `instrument_object_store` are traced**:
+  wrap each one the tool uses (S3, GCS, HTTP, ...) and register it under
+  its own URL, as `traced_context` does for local files.
 - **To see spans without a collector**, add a layer that prints each span
   to stderr as it closes, with its busy and idle time. Keep the `INFO`
   filter: without it DataFusion's own `DEBUG` logging is printed too.
