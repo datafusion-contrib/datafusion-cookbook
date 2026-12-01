@@ -1,6 +1,6 @@
 ---
 name: variant-cli
-builds: Command line tool that loads JSON into Variant Parquet files and queries them from an interactive SQL prompt
+builds: Command line tool for loading JSON into Variant Parquet files and quering them from an interactive SQL prompt
 recipes: [base, cli, repl, variant]
 ---
 
