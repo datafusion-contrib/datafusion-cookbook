@@ -162,7 +162,7 @@ fn traced_context() -> SessionContext {
         .build();
     // One span per object store request, for every store the context uses.
     let runtime = RuntimeEnvBuilder::new()
-        .with_object_store_registry(Arc::new(TracedObjectStoreRegistry::new()))
+        .with_object_store_registry(Arc::new(TracedObjectStoreRegistry::default()))
         .build_arc()
         .expect("default runtime configuration is valid");
     let state = SessionStateBuilder::new()
@@ -180,27 +180,12 @@ fn traced_context() -> SessionContext {
     SessionContext::new_with_state(state)
 }
 
-/// Wraps every object store registered with the context, including the
-/// local filesystem store that is there by default, so that each request
-/// (get, put, list, ...) is a span named `<url scheme>.<operation>`, e.g.
-/// `file.get_ranges` or `s3.put_opts`.
-#[derive(Debug)]
+/// Wraps every object store the context uses, so that each request (get, put, list,
+/// ...) is a span named `<url scheme>.<operation>`, e.g. `file.get_ranges` or
+/// `s3.put_opts`.
+#[derive(Debug, Default)]
 struct TracedObjectStoreRegistry {
     inner: DefaultObjectStoreRegistry,
-}
-
-impl TracedObjectStoreRegistry {
-    fn new() -> Self {
-        let registry = Self {
-            inner: DefaultObjectStoreRegistry::new(),
-        };
-        // Re-register the default local filesystem store so it is wrapped too.
-        let file_url = Url::parse("file://").unwrap();
-        if let Ok(local) = registry.inner.get_store(&file_url) {
-            registry.register_store(&file_url, local);
-        }
-        registry
-    }
 }
 
 impl ObjectStoreRegistry for TracedObjectStoreRegistry {
@@ -209,16 +194,18 @@ impl ObjectStoreRegistry for TracedObjectStoreRegistry {
         url: &Url,
         store: Arc<dyn ObjectStore>,
     ) -> Option<Arc<dyn ObjectStore>> {
-        let traced = instrument_object_store(store, url.scheme());
-        self.inner.register_store(url, traced)
+        self.inner.register_store(url, store)
     }
 
     fn deregister_store(&self, url: &Url) -> Result<Arc<dyn ObjectStore>> {
         self.inner.deregister_store(url)
     }
 
+    // Stores are wrapped when they are looked up, so it does not matter how
+    // or when they were registered.
     fn get_store(&self, url: &Url) -> Result<Arc<dyn ObjectStore>> {
-        self.inner.get_store(url)
+        let store = self.inner.get_store(url)?;
+        Ok(instrument_object_store(store, url.scheme()))
     }
 }
 
@@ -329,8 +316,9 @@ To look at the trace, open http://localhost:16686, pick the service
 - Object store spans are named `<url scheme>.<operation>`
   (`file.get_ranges`, `s3.put_opts`) and carry the location, the byte
   ranges requested and the size of the result. `TracedObjectStoreRegistry`
-  wraps every store registered on the context, including ones added later
-  with `ctx.register_object_store`, so no per-store setup is needed. A
+  wraps each store when the context looks it up, so the default local
+  filesystem store and any store added with `ctx.register_object_store`
+  are traced with no per-store setup. A
   store that is used directly, without going through the context, is not
   traced.
 - The code uses DataFusion's re-export (`datafusion::object_store`), so it
