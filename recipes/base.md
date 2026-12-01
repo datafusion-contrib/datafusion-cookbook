@@ -59,15 +59,20 @@ the project doesn't actually query anything, e.g. a pure data generator).
 versions of crates for each arrow major version (re-check before using new
 versions of DataFusion):
 
-| arrow major |      datafusion |          vortex | tpchgen / tpchgen-arrow |
-|------------:|----------------:|----------------:|------------------------:|
-|          60 |        56.0.0   |     not checked |             not checked |
-|          59 |        55.0.0   |           none  |                  3.0.0  |
-|          58 | 53.0.0 – 54.0.0 | 0.67.0 – 0.85.0 |                    none |
-|          57 | 51.0.0 – 52.0.0 | 0.65.0 – 0.66.0 |                   2.0.2 |
-|          56 |          50.0.0 |            none |                    none |
-|          55 | 47.0.0 – 49.0.0 |            none |                    none |
-|          54 |          46.0.0 |            none |                   1.1.1 |
+| arrow major |      datafusion |          vortex | tpchgen / tpchgen-arrow | datafusion-tracing |
+|------------:|----------------:|----------------:|------------------------:|-------------------:|
+|          60 |        56.0.0   |     not checked |             not checked |             56.0.0 |
+|          59 |        55.0.0   |           none  |                  3.0.0  |    55.0.0 – 55.0.1 |
+|          58 | 53.0.0 – 54.0.0 | 0.67.0 – 0.85.0 |                    none |    53.0.0 – 54.0.0 |
+|          57 | 51.0.0 – 52.0.0 | 0.65.0 – 0.66.0 |                   2.0.2 |    51.0.0 – 52.0.0 |
+|          56 |          50.0.0 |            none |                    none |    50.0.1 – 50.0.2 |
+|          55 | 47.0.0 – 49.0.0 |            none |                    none |    47.0.1 – 49.0.0 |
+|          54 |          46.0.0 |            none |                    none |               none |
+
+`datafusion-tracing` must also have the same major version as `datafusion`
+(`55.x` with DataFusion 55, not 54). Only 56.0.0 is verified by the
+[tracing](tracing.md) recipe; the older rows are taken from each release's
+declared `datafusion` requirement.
 
 To check which arrow version a project resolved:
 

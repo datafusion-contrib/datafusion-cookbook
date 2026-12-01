@@ -43,9 +43,9 @@ on it. Bump them as a set.
 
 The major version of `datafusion-tracing` matches the DataFusion major
 version it works with: `56.a.b` works with any DataFusion `56.x.y`
-(arrow 60), and there is a release for each DataFusion major back to 50.
-Only 56.0.0 is verified here; the options API differs in older releases.
-`datafusion-tracing` 56.0.0 needs Rust 1.95 or later.
+(arrow 60), and there is a release for each DataFusion major back to 47
+(see the cross-crate matrix in [base](base.md)). Only 56.0.0 is verified
+here. `datafusion-tracing` 56.0.0 needs Rust 1.95 or later.
 
 The crate depends on `tracing` only. The OpenTelemetry crates are this
 recipe's choice of where to send the spans and are not tied to an arrow
