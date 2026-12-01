@@ -15,9 +15,13 @@ Record what a query did and where the time went: one span for each
 planning phase and each operator of the physical plan, with DataFusion's
 metrics (rows, bytes, compute time) attached, using
 [datafusion-tracing](https://github.com/datafusion-contrib/datafusion-tracing).
-The spans are sent over OTLP to any OpenTelemetry collector (Jaeger,
-Datadog, Grafana Tempo, ...), where each run of the tool shows up as one
-trace.
+
+The spans are sent over [OTLP] (the OpenTelemetry Protocol) to any
+[OpenTelemetry] collector (Jaeger, Datadog, Grafana Tempo, ...), where each
+run of the tool shows up as one trace.
+
+[OTLP]: https://opentelemetry.io/docs/specs/otlp/
+[OpenTelemetry]: https://opentelemetry.io/
 
 ## Dependencies
 
