@@ -55,39 +55,19 @@ DataFusion version chooses the project's arrow version, and adding a crate that
 needs a different arrow means downgrading DataFusion to match (or dropping it if
 the project doesn't actually query anything, e.g. a pure data generator).
 
-Choose the Arrow major shared by your recipes, then pin the crate versions
-they specify. The tables group published releases by their declared Arrow
-dependencies (checked 2026-12-01). A range can span several DataFusion
-majors, and `none` means no matching stable release was found.
+**Pick the DataFusion pin from your menu.** Here are the known-good
+versions of crates for each arrow major version (re-check before using new
+versions of DataFusion):
 
-| Arrow major |      datafusion |  datafusion-cli | datafusion-variant | datafusion-tracing | geodatafusion |
-|------------:|----------------:|----------------:|-------------------:|-------------------:|--------------:|
-|          60 |          56.0.0 |          56.0.0 |             56.0.0 |             56.0.0 |          none |
-|          59 | 55.0.0 – 55.3.0 | 55.0.0 – 55.3.0 |               none |    55.0.0 – 55.0.1 |         0.6.0 |
-|          58 | 53.0.0 – 54.2.0 | 53.0.0 – 54.2.0 |               none |    53.0.0 – 54.0.0 | 0.4.0 – 0.5.0 |
-|          57 | 51.0.0 – 52.5.0 | 51.0.0 – 52.5.0 |              0.1.0 |    51.0.0 – 52.0.0 | 0.2.0 – 0.3.0 |
-|          56 | 50.0.0 – 50.3.0 | 50.0.0 – 50.3.0 |               none |    50.0.1 – 50.0.2 | 0.1.0 – 0.1.1 |
-|          55 | 47.0.0 – 49.0.2 | 47.0.0 – 49.0.2 |               none |    47.0.1 – 49.0.0 |          none |
-|          54 | 45.0.0 – 46.0.1 | 45.0.0 – 46.0.1 |               none |               none |          none |
-
-Use the same release of `datafusion-cli` as `datafusion` for the [REPL](repl.md).
-Within an Arrow row, check each extension's DataFusion requirement. For example,
-`datafusion-variant` 0.1.0 requires DataFusion `^52.1.0`.
-
-| Arrow major | arrow-flight / parquet |          vortex | tpchgen / tpchgen-arrow |
-|------------:|-----------------------:|----------------:|------------------------:|
-|          60 |                 60.2.0 | 0.94.0 – 0.95.0 |                   4.0.0 |
-|          59 |                 59.2.0 | 0.86.1 – 0.93.0 |            3.0.0, 4.0.0 |
-|          58 |                 58.3.0 | 0.67.0 – 0.85.0 |                    none |
-|          57 |                 57.1.0 | 0.57.2 – 0.66.0 |                   2.0.2 |
-|          56 |                 56.2.0 | 0.53.0 – 0.56.0 |           2.0.0 – 2.0.1 |
-|          55 |                 55.2.0 | 0.33.1 – 0.52.1 |                    none |
-|          54 |                 54.3.1 | 0.25.2 – 0.32.0 |           0.1.0 – 1.1.1 |
-
-`arrow-flight` and `parquet` follow Arrow's release numbers. Their column gives
-one pin per major, including the [Flight SQL client](flight-sql-client.md) and
-[Variant](variant.md) recipe pins. `tpchgen-arrow` 4.0.0 defaults to Arrow 60.
-For Arrow 59 with 4.0.0, disable default features and enable `arrow_59`.
+| Arrow major |      datafusion |  datafusion-cli | datafusion-variant | datafusion-tracing | geodatafusion |          vortex | tpchgen / tpchgen-arrow |
+|------------:|----------------:|----------------:|-------------------:|-------------------:|--------------:|----------------:|------------------------:|
+|          60 |          56.0.0 |          56.0.0 |             56.0.0 |             56.0.0 |          none | 0.94.0 – 0.95.0 |                   4.0.0 |
+|          59 | 55.0.0 – 55.3.0 | 55.0.0 – 55.3.0 |               none |    55.0.0 – 55.0.1 |         0.6.0 | 0.86.1 – 0.93.0 |            3.0.0, 4.0.0 |
+|          58 | 53.0.0 – 54.2.0 | 53.0.0 – 54.2.0 |               none |    53.0.0 – 54.0.0 | 0.4.0 – 0.5.0 | 0.67.0 – 0.85.0 |                    none |
+|          57 | 51.0.0 – 52.5.0 | 51.0.0 – 52.5.0 |              0.1.0 |    51.0.0 – 52.0.0 | 0.2.0 – 0.3.0 | 0.57.2 – 0.66.0 |                   2.0.2 |
+|          56 | 50.0.0 – 50.3.0 | 50.0.0 – 50.3.0 |               none |    50.0.1 – 50.0.2 | 0.1.0 – 0.1.1 | 0.53.0 – 0.56.0 |           2.0.0 – 2.0.1 |
+|          55 | 47.0.0 – 49.0.2 | 47.0.0 – 49.0.2 |               none |    47.0.1 – 49.0.0 |          none | 0.33.1 – 0.52.1 |                    none |
+|          54 | 45.0.0 – 46.0.1 | 45.0.0 – 46.0.1 |               none |               none |          none | 0.25.2 – 0.32.0 |           0.1.0 – 1.1.1 |
 
 To check which arrow version a project resolved:
 
