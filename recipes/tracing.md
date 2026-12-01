@@ -5,7 +5,7 @@ provides: OpenTelemetry traces of query planning and execution
 status: verified
 verified: 2026-12-01
 arrow_major: 60
-crates: datafusion-tracing@56.0.0, instrumented-object-store@56.0.0, object_store@0.14.2, opentelemetry@0.31.0, opentelemetry_sdk@0.31.0, opentelemetry-otlp@0.31.1, tracing-opentelemetry@0.32.1
+crates: datafusion-tracing@56.0.0, instrumented-object-store@56.0.0, opentelemetry@0.31.0, opentelemetry_sdk@0.31.0, opentelemetry-otlp@0.31.1, tracing-opentelemetry@0.32.1
 datafusion: 56.0.0
 ---
 
@@ -34,7 +34,7 @@ Upstream docs: [README], [API docs], [OTLP example].
 cargo add datafusion@56.0.0
 cargo add datafusion-tracing@56.0.0
 cargo add instrumented-object-store@56.0.0
-cargo add object_store@0.14.2 url@2
+cargo add url@2
 cargo add tokio@1 --features rt-multi-thread,macros
 cargo add tracing@0.1 tracing-subscriber@0.3
 cargo add opentelemetry@0.31 tracing-opentelemetry@0.32
@@ -81,8 +81,8 @@ Three pieces, each needed once per program:
 
 1. `init_tracing`: connect [`tracing`] to an [OTLP exporter] (at startup).
 2. `traced_context`: build the [`SessionContext`] with the instrumentation
-   rules and an instrumented object store. Use it wherever the project
-   would call [`SessionContext::new()`].
+   rules and a registry that instruments every object store. Use it
+   wherever the project would call [`SessionContext::new()`].
 3. A root span around each unit of work ([`#[instrument]`][instrument] on `run`), so all
    the spans of one command land in one trace.
 
@@ -100,13 +100,15 @@ use std::sync::Arc;
 
 use datafusion::error::{DataFusionError, Result};
 use datafusion::execution::SessionStateBuilder;
+use datafusion::execution::object_store::{DefaultObjectStoreRegistry, ObjectStoreRegistry};
+use datafusion::execution::runtime_env::RuntimeEnvBuilder;
+use datafusion::object_store::ObjectStore;
 use datafusion::prelude::*;
 use datafusion_tracing::{
     InstrumentationOptions, RuleInstrumentationOptions, instrument_rules_with_info_spans,
     instrument_with_info_spans,
 };
 use instrumented_object_store::instrument_object_store;
-use object_store::local::LocalFileSystem;
 use opentelemetry::trace::TracerProvider;
 use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::trace::SdkTracerProvider;
@@ -151,15 +153,21 @@ async fn run(path: &str) -> Result<()> {
 }
 
 /// A SessionContext that emits a span for each planning phase, each
-/// operator of the physical plan and each read or write of a file.
+/// operator of the physical plan and each object store request.
 fn traced_context() -> SessionContext {
     // One span per ExecutionPlan node, with DataFusion's metrics
     // (output_rows, elapsed_compute, ...) recorded as span attributes.
     let exec_options = InstrumentationOptions::builder()
         .record_metrics(true)
         .build();
+    // One span per object store request, for every store the context uses.
+    let runtime = RuntimeEnvBuilder::new()
+        .with_object_store_registry(Arc::new(TracedObjectStoreRegistry::new()))
+        .build_arc()
+        .expect("default runtime configuration is valid");
     let state = SessionStateBuilder::new()
         .with_default_features()
+        .with_runtime_env(runtime)
         // Register after any other physical optimizer rules
         .with_physical_optimizer_rule(instrument_with_info_spans!(options: exec_options))
         .build();
@@ -169,14 +177,49 @@ fn traced_context() -> SessionContext {
         options: RuleInstrumentationOptions::phase_only(),
         state: state
     );
-    let ctx = SessionContext::new_with_state(state);
+    SessionContext::new_with_state(state)
+}
 
-    // One span per object store request (get, put, list, ...), named
-    // `local_fs.<operation>`. Wrap and register every store the tool reads
-    // from or writes to (S3, GCS, ...) the same way, under its own URL.
-    let store = instrument_object_store(Arc::new(LocalFileSystem::new()), "local_fs");
-    ctx.register_object_store(&Url::parse("file://").unwrap(), store);
-    ctx
+/// Wraps every object store registered with the context, including the
+/// local filesystem store that is there by default, so that each request
+/// (get, put, list, ...) is a span named `<url scheme>.<operation>`, e.g.
+/// `file.get_ranges` or `s3.put_opts`.
+#[derive(Debug)]
+struct TracedObjectStoreRegistry {
+    inner: DefaultObjectStoreRegistry,
+}
+
+impl TracedObjectStoreRegistry {
+    fn new() -> Self {
+        let registry = Self {
+            inner: DefaultObjectStoreRegistry::new(),
+        };
+        // Re-register the default local filesystem store so it is wrapped too.
+        let file_url = Url::parse("file://").unwrap();
+        if let Ok(local) = registry.inner.get_store(&file_url) {
+            registry.register_store(&file_url, local);
+        }
+        registry
+    }
+}
+
+impl ObjectStoreRegistry for TracedObjectStoreRegistry {
+    fn register_store(
+        &self,
+        url: &Url,
+        store: Arc<dyn ObjectStore>,
+    ) -> Option<Arc<dyn ObjectStore>> {
+        let traced = instrument_object_store(store, url.scheme());
+        self.inner.register_store(url, traced)
+    }
+
+    fn deregister_store(&self, url: &Url) -> Result<Arc<dyn ObjectStore>> {
+        self.inner.deregister_store(url)
+    }
+
+    fn get_store(&self, url: &Url) -> Result<Arc<dyn ObjectStore>> {
+        self.inner.get_store(url)
+    }
 }
 
 /// Sends `tracing` spans to an OpenTelemetry collector over OTLP/gRPC.
@@ -243,8 +286,8 @@ SortExec
 SortPreservingMergeExec
 analyze_logical_plan
 create_physical_plan
-local_fs.get_opts
-local_fs.get_ranges
+file.get_opts
+file.get_ranges
 optimize_logical_plan
 optimize_physical_plan
 run
@@ -283,12 +326,16 @@ To look at the trace, open http://localhost:16686, pick the service
   attributes such as `output_rows`, `elapsed_compute` and, for scans,
   `bytes_scanned` and the pruning counters. An operator span covers the
   time until its output stream is exhausted, including its children.
-- Object store spans are named `<name>.<operation>` (`local_fs.get_ranges`),
-  where the name is the second argument of `instrument_object_store`, and
-  carry the location, the byte ranges requested and the size of the result.
-  **Only stores registered through `instrument_object_store` are traced**:
-  wrap each one the tool uses (S3, GCS, HTTP, ...) and register it under
-  its own URL, as `traced_context` does for local files.
+- Object store spans are named `<url scheme>.<operation>`
+  (`file.get_ranges`, `s3.put_opts`) and carry the location, the byte
+  ranges requested and the size of the result. `TracedObjectStoreRegistry`
+  wraps every store registered on the context, including ones added later
+  with `ctx.register_object_store`, so no per-store setup is needed. A
+  store that is used directly, without going through the context, is not
+  traced.
+- The code uses DataFusion's re-export (`datafusion::object_store`), so it
+  needs no `object_store` dependency of its own. A project that adds one
+  (for S3, GCS, ...) must use the version in the Versions table.
 - **To see spans without a collector**, add a layer that prints each span
   to stderr as it closes, with its busy and idle time. Keep the `INFO`
   filter: without it DataFusion's own `DEBUG` logging is printed too.
