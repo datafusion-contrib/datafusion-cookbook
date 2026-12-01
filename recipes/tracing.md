@@ -25,9 +25,6 @@ run of the tool shows up as one trace.
 
 ## Dependencies
 
-This recipe is verified with DataFusion 56 (arrow 60), so use that pin
-instead of the [base](base.md) default:
-
 ```shell
 cargo add datafusion@56.0.0
 cargo add datafusion-tracing@56.0.0

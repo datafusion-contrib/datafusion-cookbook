@@ -67,12 +67,7 @@ versions of DataFusion):
 |          57 | 51.0.0 – 52.0.0 | 0.65.0 – 0.66.0 |                   2.0.2 |    51.0.0 – 52.0.0 |
 |          56 |          50.0.0 |            none |                    none |    50.0.1 – 50.0.2 |
 |          55 | 47.0.0 – 49.0.0 |            none |                    none |    47.0.1 – 49.0.0 |
-|          54 |          46.0.0 |            none |                    none |               none |
-
-`datafusion-tracing` must also have the same major version as `datafusion`
-(`55.x` with DataFusion 55, not 54). Only 56.0.0 is verified by the
-[tracing](tracing.md) recipe; the older rows are taken from each release's
-declared `datafusion` requirement.
+|          54 |          46.0.0 |            none |                   1.1.1 |               none |
 
 To check which arrow version a project resolved:
 
