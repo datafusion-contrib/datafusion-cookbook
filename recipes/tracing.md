@@ -20,8 +20,13 @@ The spans are sent over [OTLP] (the OpenTelemetry Protocol) to any
 [OpenTelemetry] collector (Jaeger, Datadog, Grafana Tempo, ...), where each
 run of the tool shows up as one trace.
 
+Upstream docs: [README], [API docs], [OTLP example].
+
 [OTLP]: https://opentelemetry.io/docs/specs/otlp/
 [OpenTelemetry]: https://opentelemetry.io/
+[README]: https://github.com/datafusion-contrib/datafusion-tracing
+[API docs]: https://docs.rs/datafusion-tracing/56.0.0
+[OTLP example]: https://github.com/datafusion-contrib/datafusion-tracing/blob/main/examples/otlp.rs
 
 ## Dependencies
 
@@ -38,10 +43,7 @@ cargo add opentelemetry-otlp@0.31 --features grpc-tonic
 Match the `tracing` and OpenTelemetry versions to the ones the
 `datafusion-tracing` release you pinned is built and tested with: `tracing`
 from the crate's own dependencies, and the four OpenTelemetry crates from
-its [examples `Cargo.toml`] (the crate itself does not depend on them). The
-versions above are the ones for 56.0.0. When moving to another
-`datafusion-tracing` release, take all of them from that release rather than
-bumping one at a time.
+its [examples `Cargo.toml`].
 
 [examples `Cargo.toml`]: https://github.com/datafusion-contrib/datafusion-tracing/blob/56.0.0/examples/Cargo.toml
 
@@ -50,22 +52,27 @@ bumping one at a time.
 The major version of `datafusion-tracing` matches the DataFusion major
 version it works with: `56.a.b` works with any DataFusion `56.x.y`
 (arrow 60), and there is a release for each DataFusion major back to 47
-(see the cross-crate matrix in [base](base.md)). Only 56.0.0 is verified
-here. `datafusion-tracing` 56.0.0 needs Rust 1.95 or later.
+(see the cross-crate matrix in [base](base.md)). 
 
-The crate depends on `tracing` only. The OpenTelemetry crates are this
-recipe's choice of where to send the spans and are not tied to an arrow
-version.
+
+The crate depends on `tracing` only. The OpenTelemetry crates are used
+in the example below of where to send the spans.
 
 ## Code
 
 Three pieces, each needed once per program:
 
-1. `init_tracing`: connect `tracing` to an OTLP exporter (at startup).
-2. `traced_context`: build the `SessionContext` with the instrumentation
-   rules. Use it wherever the project would call `SessionContext::new()`.
-3. A root span around each unit of work (`#[instrument]` on `run`), so all
+1. `init_tracing`: connect [`tracing`] to an [OTLP exporter] (at startup).
+2. `traced_context`: build the [`SessionContext`] with the instrumentation
+   rules. Use it wherever the project would call [`SessionContext::new()`].
+3. A root span around each unit of work ([`#[instrument]`][instrument] on `run`), so all
    the spans of one command land in one trace.
+
+[`tracing`]: https://docs.rs/tracing/0.1/tracing/
+[OTLP exporter]: https://docs.rs/opentelemetry-otlp/0.31.0/opentelemetry_otlp/struct.SpanExporter.html
+[`SessionContext`]: https://docs.rs/datafusion/56.0.0/datafusion/execution/context/struct.SessionContext.html
+[`SessionContext::new()`]: https://docs.rs/datafusion/56.0.0/datafusion/execution/context/struct.SessionContext.html#method.new
+[instrument]: https://docs.rs/tracing/0.1/tracing/attr.instrument.html
 
 This `src/main.rs` runs one query over a Parquet file and exports its
 trace:
@@ -211,7 +218,7 @@ optimize_physical_plan
 run
 ```
 
-`RepartitionExec` and `SortPreservingMergeExec` are missing on a machine
+Note: `RepartitionExec` and `SortPreservingMergeExec` are missing on a machine
 with one core; the other ten names are always present. An empty result
 means no trace arrived: see the first two Notes.
 
@@ -223,10 +230,6 @@ To look at the trace, open http://localhost:16686, pick the service
 - **A collector that is not running is not an error.** The program prints
   its results and exits 0, and the spans are dropped silently. Check the
   collector when a trace is missing.
-- **Call `tracer_provider.shutdown()` before exiting**, on the error path
-  too (the code above keeps the `Result` and returns it after the
-  shutdown). Spans are exported in batches in the background, so a command
-  line tool that returns from `main` without it loses its trace.
 - The endpoint comes from the standard `OTEL_EXPORTER_OTLP_ENDPOINT`
   environment variable (default `http://localhost:4317`), so one binary
   can send to a local Jaeger or a hosted collector without a rebuild.
@@ -275,10 +278,3 @@ To look at the trace, open http://localhost:16686, pick the service
       .with_filter(tracing::level_filters::LevelFilter::INFO);
   tracing_subscriber::registry().with(telemetry).with(stderr).init();
   ```
-
-- Works together with the [variant](variant.md) recipe: build the context
-  with `traced_context()`, then call `.enable_url_table()` and
-  `register_all(&mut ctx)` on it as usual.
-- Upstream docs: [README](https://github.com/datafusion-contrib/datafusion-tracing),
-  [API docs](https://docs.rs/datafusion-tracing/56.0.0),
-  [OTLP example](https://github.com/datafusion-contrib/datafusion-tracing/blob/main/examples/otlp.rs).
