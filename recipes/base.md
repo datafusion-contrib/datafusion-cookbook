@@ -60,20 +60,19 @@ they specify. The tables group published releases by their declared Arrow
 dependencies (checked 2026-12-01). A range can span several DataFusion
 majors, and `none` means no matching stable release was found.
 
-| Arrow major |      datafusion |  datafusion-cli | datafusion-variant | datafusion-flight-sql-server | datafusion-tracing | geodatafusion |
-|------------:|----------------:|----------------:|-------------------:|-----------------------------:|-------------------:|--------------:|
-|          60 |          56.0.0 |          56.0.0 |             56.0.0 |                       0.4.20 |             56.0.0 |          none |
-|          59 | 55.0.0 – 55.3.0 | 55.0.0 – 55.3.0 |               none |                       0.4.19 |    55.0.0 – 55.0.1 |         0.6.0 |
-|          58 | 53.0.0 – 54.2.0 | 53.0.0 – 54.2.0 |               none |              0.4.16 – 0.4.18 |    53.0.0 – 54.0.0 | 0.4.0 – 0.5.0 |
-|          57 | 51.0.0 – 52.5.0 | 51.0.0 – 52.5.0 |              0.1.0 |              0.4.14 – 0.4.15 |    51.0.0 – 52.0.0 | 0.2.0 – 0.3.0 |
-|          56 | 50.0.0 – 50.3.0 | 50.0.0 – 50.3.0 |               none |              0.4.12 – 0.4.13 |    50.0.1 – 50.0.2 | 0.1.0 – 0.1.1 |
-|          55 | 47.0.0 – 49.0.2 | 47.0.0 – 49.0.2 |               none |               0.4.8 – 0.4.11 |    47.0.1 – 49.0.0 |          none |
-|          54 | 45.0.0 – 46.0.1 | 45.0.0 – 46.0.1 |               none |                        0.4.7 |               none |          none |
+| Arrow major |      datafusion |  datafusion-cli | datafusion-variant | datafusion-tracing | geodatafusion |
+|------------:|----------------:|----------------:|-------------------:|-------------------:|--------------:|
+|          60 |          56.0.0 |          56.0.0 |             56.0.0 |             56.0.0 |          none |
+|          59 | 55.0.0 – 55.3.0 | 55.0.0 – 55.3.0 |               none |    55.0.0 – 55.0.1 |         0.6.0 |
+|          58 | 53.0.0 – 54.2.0 | 53.0.0 – 54.2.0 |               none |    53.0.0 – 54.0.0 | 0.4.0 – 0.5.0 |
+|          57 | 51.0.0 – 52.5.0 | 51.0.0 – 52.5.0 |              0.1.0 |    51.0.0 – 52.0.0 | 0.2.0 – 0.3.0 |
+|          56 | 50.0.0 – 50.3.0 | 50.0.0 – 50.3.0 |               none |    50.0.1 – 50.0.2 | 0.1.0 – 0.1.1 |
+|          55 | 47.0.0 – 49.0.2 | 47.0.0 – 49.0.2 |               none |    47.0.1 – 49.0.0 |          none |
+|          54 | 45.0.0 – 46.0.1 | 45.0.0 – 46.0.1 |               none |               none |          none |
 
 Use the same release of `datafusion-cli` as `datafusion` for the [REPL](repl.md).
 Within an Arrow row, check each extension's DataFusion requirement. For example,
-`datafusion-variant` 0.1.0 requires DataFusion `^52.1.0`, and the
-[Flight SQL server](flight-sql-server.md) recipe pairs server 0.4.19 with DataFusion 55.1.0.
+`datafusion-variant` 0.1.0 requires DataFusion `^52.1.0`.
 
 | Arrow major | arrow-flight / parquet |          vortex | tpchgen / tpchgen-arrow |
 |------------:|-----------------------:|----------------:|------------------------:|
