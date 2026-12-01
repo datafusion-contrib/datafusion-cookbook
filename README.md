@@ -38,7 +38,7 @@ ingredients from the menu below.
 | [repl](recipes/repl.md) | REPL / CLI | Interactive SQL prompt (REPL) built on the datafusion-cli crate | ✅ |
 | [vortex](recipes/vortex.md) | File Formats | Read and write Vortex files | ✅ |
 | [variant](recipes/variant.md) | Semi-structured Data | Store and query JSON-like data as Variant | ✅ |
-| [geodatafusion](recipes/geodatafusion.md) | Geospatial | Geospatial (PostGIS-style ST_*) SQL functions | ✅ |
+| [geodatafusion](recipes/geodatafusion.md) | Geospatial | Geospatial (PostGIS-style ST_*) SQL functions and file formats | ✅ |
 | [tpch](recipes/tpch.md) | Data Generation | Generate TPC-H benchmark datasets | ✅ |
 | [flight-sql-client](recipes/flight-sql-client.md) | Wire Transport | Query a Flight SQL server from the command line | ✅ |
 | [flight-sql-server](recipes/flight-sql-server.md) | Wire Transport | Serve DataFusion over Arrow Flight SQL | ✅ |

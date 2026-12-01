@@ -1,0 +1,5 @@
+{"type":"Feature","geometry":{"type":"Point","coordinates":[3,4]},"properties":{"name":"harbor"}}
+{"type":"Feature","geometry":{"type":"Point","coordinates":[0,0]},"properties":{"name":"origin"}}
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[0,0],[4,0],[4,3],[0,3],[0,0]]]},"properties":{"name":"park"}}
+{"type":"Feature","geometry":{"type":"Point","coordinates":[10,10]},"properties":{"name":"summit"}}
+{"type":"Feature","geometry":{"type":"LineString","coordinates":[[0,0],[3,4],[3,10]]},"properties":{"name":"trail"}}
