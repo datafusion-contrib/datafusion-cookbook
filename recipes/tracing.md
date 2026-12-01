@@ -38,10 +38,15 @@ cargo add opentelemetry_sdk@0.31 --features rt-tokio
 cargo add opentelemetry-otlp@0.31 --features grpc-tonic
 ```
 
-The four OpenTelemetry crates must be versions that work together:
-`opentelemetry`, `opentelemetry_sdk` and `opentelemetry-otlp` share one
-minor version (0.31), and `tracing-opentelemetry` 0.32 is the release built
-on it. Bump them as a set.
+Match the `tracing` and OpenTelemetry versions to the ones the
+`datafusion-tracing` release you pinned is built and tested with: `tracing`
+from the crate's own dependencies, and the four OpenTelemetry crates from
+its [examples `Cargo.toml`] (the crate itself does not depend on them). The
+versions above are the ones for 56.0.0. When moving to another
+`datafusion-tracing` release, take all of them from that release rather than
+bumping one at a time.
+
+[examples `Cargo.toml`]: https://github.com/datafusion-contrib/datafusion-tracing/blob/56.0.0/examples/Cargo.toml
 
 ## Versions
 
