@@ -36,6 +36,7 @@ ingredients from the menu below.
 | [base](recipes/base.md) | Base | New cargo project with DataFusion | ✅ |
 | [cli](recipes/cli.md) | REPL / CLI | Command line argument parsing with clap | ✅ |
 | [repl](recipes/repl.md) | REPL / CLI | Interactive SQL prompt (REPL) built on the datafusion-cli crate | ✅ |
+| [ducklake](recipes/ducklake.md) | File Formats | Read and write DuckLake tables (SQLite catalog, Parquet data) | ✅ |
 | [vortex](recipes/vortex.md) | File Formats | Read and write Vortex files | ✅ |
 | [variant](recipes/variant.md) | Semi-structured Data | Store and query JSON-like data as Variant | ✅ |
 | [tpch](recipes/tpch.md) | Data Generation | Generate TPC-H benchmark datasets | ✅ |
