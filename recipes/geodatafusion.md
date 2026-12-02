@@ -22,8 +22,8 @@ and [docs.rs](https://docs.rs/geodatafusion/0.6.0).
 ## Dependencies
 
 ```shell
-cargo add datafusion@=55.0.0
-cargo add geodatafusion@=0.6.0
+cargo add datafusion@55.0.0
+cargo add geodatafusion@0.6.0
 cargo add tokio@1 --features full
 ```
 
