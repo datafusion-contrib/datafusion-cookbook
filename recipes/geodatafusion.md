@@ -1,0 +1,133 @@
+---
+name: geodatafusion
+category: geospatial
+provides: Geospatial (PostGIS-style ST_*) SQL functions
+status: verified
+verified: 2026-11-30
+arrow_major: 59
+crates: datafusion@55.0.0, geodatafusion@0.6.0
+datafusion: 55.0.0 - 55.3.0
+---
+
+# Geospatial functions with geodatafusion
+
+Add PostGIS-style `ST_*` SQL functions (constructors, WKT / WKB I/O, spatial
+predicates, measurements) to a DataFusion `SessionContext` using
+[geodatafusion](https://github.com/datafusion-contrib/geodatafusion), which is
+built on [GeoArrow](https://geoarrow.org/).
+
+Upstream docs: [README](https://github.com/datafusion-contrib/geodatafusion)
+and [docs.rs](https://docs.rs/geodatafusion/0.6.0).
+
+## Dependencies
+
+```shell
+cargo add datafusion@55.0.0
+cargo add geodatafusion@0.6.0
+cargo add tokio@1 --features full
+```
+
+## Versions
+
+Each geodatafusion release supports exactly one DataFusion major; see the
+version matrix in [base](base.md#versions) for which release matches each
+DataFusion / arrow version.
+
+## Code
+
+One call registers every function on the context; after that they are plain
+SQL functions. `src/main.rs`:
+
+```rust
+use datafusion::error::Result;
+use datafusion::prelude::{CsvReadOptions, SessionContext};
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    let args: Vec<String> = std::env::args().collect();
+
+    let ctx = SessionContext::new();
+    // Adds the ST_* scalar and aggregate functions to this context
+    geodatafusion::register(&ctx);
+
+    ctx.register_csv("places", &args[1], CsvReadOptions::new())
+        .await?;
+    ctx.sql(&args[2]).await?.show().await?;
+    Ok(())
+}
+```
+
+Geometries are GeoArrow arrays, not strings: parse text columns with
+`ST_GeomFromText(wkt)` (or `ST_GeomFromWKB(bytes)`) before passing them to any
+other function, and wrap geometry results in `ST_AsText(...)` to print them.
+
+For the list of available functions, see the
+[geodatafusion docs](https://docs.rs/geodatafusion/0.6.0).
+
+## Verify
+
+Run from the project directory (`workdir/<project_name>/`) against the
+[places.csv](../testing/data/places.csv) fixture, which holds three points, a
+polygon and a linestring as WKT:
+
+```shell
+cargo run -- ../../testing/data/places.csv \
+  "SELECT name,
+          ST_GeometryType(ST_GeomFromText(wkt)) AS type,
+          ST_Distance(ST_GeomFromText(wkt), ST_Point(0, 0)) AS dist
+   FROM places
+   WHERE ST_Intersects(ST_GeomFromText(wkt),
+                       ST_MakeBox2D(ST_Point(-1, -1), ST_Point(5, 5)))
+   ORDER BY name"
+```
+
+Expected (`summit` at `POINT(10 10)` is outside the box and filtered out):
+
+```text
++--------+---------------+------+
+| name   | type          | dist |
++--------+---------------+------+
+| harbor | ST_Point      | 5.0  |
+| origin | ST_Point      | 0.0  |
+| park   | ST_Polygon    | 0.0  |
+| trail  | ST_LineString | 0.0  |
++--------+---------------+------+
+```
+
+```shell
+cargo run -- ../../testing/data/places.csv \
+  "SELECT name,
+          ST_Area(ST_GeomFromText(wkt)) AS area,
+          ST_Length(ST_GeomFromText(wkt)) AS length,
+          ST_AsText(ST_Centroid(ST_GeomFromText(wkt))) AS centroid
+   FROM places
+   ORDER BY name"
+```
+
+Expected:
+
+```text
++--------+------+--------+----------------------------------------------+
+| name   | area | length | centroid                                     |
++--------+------+--------+----------------------------------------------+
+| harbor | 0.0  | 0.0    | POINT(3 4)                                   |
+| origin | 0.0  | 0.0    | POINT(0 0)                                   |
+| park   | 12.0 | 0.0    | POINT(2 1.5)                                 |
+| summit | 0.0  | 0.0    | POINT(10 10)                                 |
+| trail  | 0.0  | 11.0   | POINT(2.3181818181818183 4.7272727272727275) |
++--------+------+--------+----------------------------------------------+
+```
+
+## Notes
+
+- To list what a given version registers, compare
+  `ctx.state().scalar_functions()` before and after `register`.
+- To register a subset, call the per-group functions that the top-level
+  `register` calls, e.g. `geodatafusion::udf::native::constructors::register(&ctx)`
+  or `geodatafusion::udf::geohash::register(&ctx)`. (The upstream README shows
+  `udf::native::register`, which does not exist in 0.6.0.)
+- File formats live in sibling crates, all at 0.6.0 and **not verified
+  here**: `geodatafusion-geoparquet` (read only), `geodatafusion-flatgeobuf`
+  (read, with bounding-box pushdown) and `geodatafusion-geojson` (write
+  only). Each provides a `FileFormatFactory` to pass to
+  `SessionStateBuilder::with_file_formats`.

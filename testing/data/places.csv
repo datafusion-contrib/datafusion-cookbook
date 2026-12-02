@@ -1,0 +1,6 @@
+name,wkt
+origin,POINT(0 0)
+harbor,POINT(3 4)
+summit,POINT(10 10)
+park,"POLYGON((0 0, 4 0, 4 3, 0 3, 0 0))"
+trail,"LINESTRING(0 0, 3 4, 3 10)"
