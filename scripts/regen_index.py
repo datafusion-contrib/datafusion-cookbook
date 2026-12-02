@@ -24,6 +24,7 @@ CATEGORIES = {
     "repl-cli": "REPL / CLI",
     "file-formats": "File Formats",
     "semi-structured-data": "Semi-structured Data",
+    "geospatial": "Geospatial",
     "data-generation": "Data Generation",
     "interop": "Interop",
     "connectors": "Connectors",
