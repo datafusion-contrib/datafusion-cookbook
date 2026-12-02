@@ -29,9 +29,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Rules
 
-- Pin dependency versions exactly as the recipe states; do not upgrade
+- Use the dependency versions the recipe states; do not upgrade
   or substitute crates without being asked.
 - Prefer recipe code over your own memory of DataFusion APIs — recipes
-  are verified against the pinned versions.
+  are verified against the versions they state.
 - If a recipe is wrong or incomplete, note it in your final report so it
   can be fixed upstream.

@@ -17,7 +17,7 @@ provides: <one line shown in the index tables>
 status: draft                  # draft | blocked | verified
 status_note: not yet written   # free text shown in the future-recipes index
 arrow_major: TBD               # arrow major version required, e.g. 57, or "any"
-crates: TBD                    # exact pins, e.g. foo@1.2.3, bar@4.5.6 (or "none")
+crates: TBD                    # versions verified with, e.g. foo@1.2.3, bar@4.5.6 (or "none")
 datafusion: TBD                # compatible datafusion versions, e.g. 51.0.0 - 52.0.0
 ---
 

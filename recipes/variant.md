@@ -24,9 +24,9 @@ Use the DataFusion 56 pin when scaffolding the [base](base.md) project.
 These commands show the complete dependencies for the example:
 
 ```shell
-cargo add datafusion@=56.0.0
-cargo add datafusion-variant@=56.0.0
-cargo add parquet@=60.2.0 --features variant_experimental
+cargo add datafusion@56.0.0
+cargo add datafusion-variant@56.0.0
+cargo add parquet@60.2.0 --features variant_experimental
 cargo add tokio@1 --features rt-multi-thread,macros
 ```
 
