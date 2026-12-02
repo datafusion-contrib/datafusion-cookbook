@@ -41,6 +41,7 @@ ingredients from the menu below.
 | [tpch](recipes/tpch.md) | Data Generation | Generate TPC-H benchmark datasets | ✅ |
 | [flight-sql-client](recipes/flight-sql-client.md) | Wire Transport | Query a Flight SQL server from the command line | ✅ |
 | [flight-sql-server](recipes/flight-sql-server.md) | Wire Transport | Serve DataFusion over Arrow Flight SQL | ✅ |
+| [tracing](recipes/tracing.md) | Observability | OpenTelemetry traces of query planning and execution | ✅ |
 <!-- END GENERATED: recipe-index -->
 
 ## Future recipes
