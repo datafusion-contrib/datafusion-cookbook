@@ -42,6 +42,7 @@ ingredients from the menu below.
 | [flight-sql-client](recipes/flight-sql-client.md) | Wire Transport | Query a Flight SQL server from the command line | ✅ |
 | [flight-sql-server](recipes/flight-sql-server.md) | Wire Transport | Serve DataFusion over Arrow Flight SQL | ✅ |
 | [tracing](recipes/tracing.md) | Observability | OpenTelemetry traces of query planning and execution | ✅ |
+| [materialized-views](recipes/materialized-views.md) | Query Acceleration | Materialized views refreshed per partition and used to answer queries | ✅ |
 <!-- END GENERATED: recipe-index -->
 
 ## Future recipes

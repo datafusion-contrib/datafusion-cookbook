@@ -29,6 +29,7 @@ CATEGORIES = {
     "connectors": "Connectors",
     "wire-transport": "Wire Transport",
     "observability": "Observability",
+    "query-acceleration": "Query Acceleration",
 }
 STATUSES = ("verified", "draft", "blocked")
 
